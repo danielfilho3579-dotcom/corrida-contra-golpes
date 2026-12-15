@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Corrida contra golpes</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Tela inicial: só título, QR Code e botão Iniciar -->
+  <main id="screen-home" class="screen">
+    <h1 class="game-title">Corrida<br />contra golpes</h1>
+    <div id="home-qr" class="qr-box" aria-label="QR Code do jogo"></div>
+    <button id="btn-host-start" class="btn-big">Iniciar</button>
+    <button id="btn-join-code" class="link-discreet" type="button">Entrar com código da sala</button>
+    <form id="form-code" class="hidden">
+      <input id="input-code" maxlength="4" placeholder="CÓDIGO" autocomplete="off" />
+      <button class="btn-medium" type="submit">Entrar</button>
+    </form>
+  </main>
+
+  <!-- Tela do apresentador / TV -->
+  <main id="screen-host" class="screen hidden">
+    <header class="host-header">
+      <div class="host-title">Corrida contra golpes</div>
+      <div class="host-room">
+        <div id="host-qr" class="qr-box small"></div>
+        <div>
+          <div class="host-code-label">Código da sala</div>
+          <div id="host-code" class="host-code">----</div>
+          <div class="host-hint">Aponte a câmera do celular para o QR Code</div>
+        </div>
+      </div>
+    </header>
+    <section class="host-main">
+      <div id="board-wrap">
+        <svg id="board" viewBox="0 0 800 800" role="img" aria-label="Tabuleiro circular do jogo"></svg>
+        <div id="board-empty">Aguardando participantes entrarem…</div>
+      </div>
+      <aside class="host-side">
+        <div id="host-status" class="host-status">Sala aberta. Aguardando a turma entrar.</div>
+        <div id="host-challenge" class="host-challenge hidden">
+          <h2 id="host-challenge-title"></h2>
+          <p id="host-challenge-instruction"></p>
+          <div id="host-timer" class="timer-bar"><div id="host-timer-fill"></div></div>
+          <div id="host-answered"></div>
+        </div>
+        <div id="host-explanation" class="host-explanation hidden"></div>
+        <ol id="host-players" class="host-players"></ol>
+        <div class="host-actions">
+          <button id="btn-start-game" class="btn-big" disabled>Começar o jogo</button>
+          <button id="btn-next-round" class="btn-big hidden">Próximo desafio</button>
+          <button id="btn-restart" class="btn-medium hidden">Nova partida</button>
+        </div>
+      </aside>
+    </section>
+    <section id="host-podium" class="hidden"></section>
+  </main>
+
+  <!-- Entrada do jogador: só o botão Iniciar -->
+  <main id="screen-join" class="screen hidden">
+    <h1 class="game-title small">Corrida<br />contra golpes</h1>
+    <button id="btn-player-start" class="btn-big">Iniciar</button>
+  </main>
+
+  <!-- Nome e avatar -->
+  <main id="screen-profile" class="screen hidden">
+    <h2 class="screen-heading">Quem é você?</h2>
+    <input id="input-name" maxlength="20" placeholder="Seu nome" autocomplete="off" />
+    <div id="avatar-picker" class="avatar-picker"></div>
+    <button id="btn-join" class="btn-big" disabled>Entrar no jogo</button>
+    <p id="join-error" class="error hidden"></p>
+  </main>
+
+  <!-- Tela do jogador -->
+  <main id="screen-player" class="screen hidden">
+    <header class="player-header">
+      <div id="player-me"></div>
+      <div id="player-score"></div>
+    </header>
+    <section id="player-waiting">
+      <div id="player-lane-waiting" class="lane-wrap"></div>
+      <p class="waiting-text">Você está na corrida. Aguarde o apresentador começar…</p>
+    </section>
+    <section id="player-challenge" class="hidden">
+      <h2 id="challenge-title"></h2>
+      <p id="challenge-instruction"></p>
+      <div id="player-timer" class="timer-bar"><div id="player-timer-fill"></div></div>
+      <div id="challenge-area"></div>
+      <p id="challenge-feedback" class="feedback"></p>
+    </section>
+    <section id="player-result" class="hidden">
+      <div id="result-banner"></div>
+      <p id="result-explanation"></p>
+      <div id="player-lane-result" class="lane-wrap"></div>
+      <p class="waiting-text" id="result-waiting">Aguardando o próximo desafio…</p>
+    </section>
+    <section id="player-final" class="hidden">
+      <h2 class="screen-heading">Fim da corrida!</h2>
+      <div id="final-summary"></div>
+      <div id="player-lane-final" class="lane-wrap"></div>
+      <p class="waiting-text">Veja o pódio na TV.</p>
+    </section>
+  </main>
+
+  <div id="countdown" class="hidden"><span id="countdown-number">3</span></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="avatars.js"></script>
+  <script src="challenges.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
