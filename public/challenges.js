@@ -312,32 +312,61 @@ const CHALLENGE_SCENES = {
     });
   },
 
-  'whatsapp-diretor'(area, act) {
+  'senha-forte'(area, act) {
+    // Digitar a própria senha com o teclado do celular. Sem medidor, sem
+    // dicas e sem pontos enquanto digita: o resultado só vem no fim.
     area.innerHTML = `
-      <div class="scene chat-scene">
-        <div class="chat-head">
-          <div class="chat-avatar">👤</div>
-          <div>
-            <div class="chat-name">Diretor</div>
-            <div class="chat-number tap-zone" data-tap="numero-desconhecido">+55 98 98765-4321 · número novo</div>
-          </div>
+      <div class="password-scene">
+        <div class="password-field-wrap">
+          <input class="password-input" data-password type="password"
+            placeholder="Digite sua senha" maxlength="64"
+            autocomplete="off" autocorrect="off" autocapitalize="none"
+            spellcheck="false" enterkeyhint="done" aria-label="Sua senha" />
+          <button class="password-eye" data-eye type="button"
+            aria-label="Mostrar ou esconder a senha">👁️</button>
         </div>
-        <div class="chat-bubble">Oi, sou eu. Troquei de número, salva esse aqui.</div>
-        <div class="chat-bubble">Preciso que você faça uma transferência agora para fechar com um fornecedor. É urgente, não comenta com ninguém ainda.</div>
-        <div class="chat-bubble chat-audio"><span class="play">▶</span><span class="wave">▂▅▃▇▅▂▆▃▅</span><span>0:12</span></div>
-      </div>
-      <div class="action-choices">
-        <button class="choice-btn" data-choice="transferir" type="button">💸 Fazer a transferência</button>
-        <button class="choice-btn" data-choice="ligar-confirmar" type="button">📞 Ligar no número conhecido para confirmar</button>
-        <button class="choice-btn" data-choice="responder" type="button">💬 Responder pedindo os dados da conta</button>
+        <button class="btn-confirm" data-concluir type="button">Concluir</button>
       </div>`;
-    const numberEl = area.querySelector('[data-tap]');
-    numberEl.addEventListener('click', () => {
-      act('numero-desconhecido', (res) => { if (res.ok) numberEl.classList.add('found'); });
+    const input = area.querySelector('[data-password]');
+    const eyeBtn = area.querySelector('[data-eye]');
+    const concluirBtn = area.querySelector('[data-concluir]');
+    let submitted = false;
+    let draftTimer = null;
+
+    eyeBtn.addEventListener('click', () => {
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      eyeBtn.textContent = showing ? '👁️' : '🙈';
+      input.focus();
     });
-    area.querySelectorAll('[data-choice]').forEach((btn) => {
-      btn.addEventListener('click', () => act(btn.dataset.choice));
+
+    // Rascunho silencioso: se o tempo acabar, vale o que estiver no campo.
+    input.addEventListener('input', () => {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => {
+        if (!submitted) act({ rascunho: input.value });
+      }, 400);
     });
+
+    const concluir = () => {
+      if (submitted) return;
+      if (input.value.length === 0) {
+        shake(input);
+        input.focus();
+        return;
+      }
+      submitted = true;
+      clearTimeout(draftTimer);
+      input.disabled = true;
+      eyeBtn.disabled = true;
+      concluirBtn.disabled = true;
+      act({ senha: input.value });
+    };
+    concluirBtn.addEventListener('click', concluir);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') concluir();
+    });
+    setTimeout(() => input.focus(), 60);
   },
 
   'pendrive-achado'(area, act) {

@@ -14,6 +14,7 @@ let displayedPositions = new Map(); // playerId -> posição exibida (animação
 let timerInterval = null;
 let actionCallback = null;
 let answeredThisRound = false;
+let myRoundDetail = null; // detalhe individual da rodada (ex.: força da senha)
 
 const params = new URLSearchParams(location.search);
 const salaParam = (params.get('sala') || '').trim().toUpperCase();
@@ -313,6 +314,7 @@ socket.on('gameStarting', (data) => {
 
 socket.on('roundStart', (data) => {
   answeredThisRound = false;
+  myRoundDetail = null;
   if (role === 'host') {
     $('host-status').textContent = `Desafio ${data.roundIndex + 1} de ${data.totalRounds}`;
     $('host-challenge').classList.remove('hidden');
@@ -343,16 +345,36 @@ socket.on('roundStart', (data) => {
   }
 });
 
+socket.on('myRoundResult', (detail) => {
+  // Detalhe só meu (ex.: força da minha senha), recebido no fim da rodada.
+  myRoundDetail = detail;
+});
+
 socket.on('actionResult', (res) => {
   const feedback = $('challenge-feedback');
+  if (res.silent) {
+    // Rascunho silencioso (Desafio 4): nenhum retorno visual.
+    if (actionCallback) {
+      const cb = actionCallback;
+      actionCallback = null;
+      cb(res);
+    }
+    return;
+  }
   if (res.done) {
     answeredThisRound = true;
     $('challenge-area').style.pointerEvents = 'none';
     $('challenge-area').style.opacity = '0.75';
-    feedback.textContent = res.correct
-      ? '✅ Você acertou! Aguarde o resultado da rodada…'
-      : '❌ Não foi dessa vez. Aguarde o resultado da rodada…';
-    feedback.className = `feedback ${res.correct ? 'good' : 'bad'}`;
+    if (res.hideOutcome) {
+      // Desafio 4: entregou no escuro, resultado só no fim da rodada.
+      feedback.textContent = 'Senha entregue! Aguarde o resultado da rodada…';
+      feedback.className = 'feedback';
+    } else {
+      feedback.textContent = res.correct
+        ? '✅ Você acertou! Aguarde o resultado da rodada…'
+        : '❌ Não foi dessa vez. Aguarde o resultado da rodada…';
+      feedback.className = `feedback ${res.correct ? 'good' : 'bad'}`;
+    }
   } else if (res.message) {
     feedback.textContent = res.message;
     feedback.className = 'feedback bad';
@@ -397,7 +419,13 @@ socket.on('roundEnd', (data) => {
     const mine = data.results.find((r) => r.playerId === myPlayerId);
     showPlayerSection('player-result');
     const banner = $('result-banner');
-    if (mine && mine.correct) {
+    if (mine && myRoundDetail && myRoundDetail.forca) {
+      // Desafio 4: força da própria senha, revelada só agora, sem repetir a senha.
+      banner.textContent = mine.correct
+        ? `✅ Sua senha: ${myRoundDetail.forca}! +${mine.points} pontos e um passo rumo ao centro`
+        : `❌ Sua senha: ${myRoundDetail.forca}. ${mine.points > 0 ? `+${mine.points}` : '0'} pontos e fica onde está`;
+      banner.className = mine.correct ? 'good' : 'bad';
+    } else if (mine && mine.correct) {
       banner.textContent = `✅ Acertou! +${mine.points} pontos e um passo rumo ao centro`;
       banner.className = 'good';
     } else if (mine && mine.points > 0) {
