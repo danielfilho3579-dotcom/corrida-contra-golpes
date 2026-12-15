@@ -24,7 +24,11 @@ const CORRECT = [
     { item: 'album-do-evento', box: 'sharepoint' },
     { item: 'modelo-oficial', box: 'sharepoint' },
   ],
-  ['postit-lixeira', 'bloquear-tela', 'guardar-cracha'],
+  // Desafio 3: papéis e crachá na gaveta, trancar e bloquear (encerra sozinho)
+  [
+    'postit-gaveta', 'documento-gaveta', 'papel-impressora-gaveta', 'cracha-gaveta',
+    'trancar-gaveta', 'bloquear-computador', 'bloquear-celular',
+  ],
   ['numero-desconhecido', 'ligar-confirmar'],
   ['entregar-ti'],
   ['conta'],
@@ -49,7 +53,9 @@ const WRONG = [
     { item: 'album-do-evento', box: 'onedrive' },
     { item: 'modelo-oficial', box: 'onedrive' },
   ],
-  ['outro', 'outro', 'outro'],
+  // Desafio 3: trancar antes da hora (0), 1 ação certa (+20) e 2 distratores
+  // (-20) = 0, sem andar
+  ['trancar-gaveta', 'postit-gaveta', 'caneca', 'planta', 'concluir'],
   ['transferir'],
   ['computador'],
   ['cnpj', 'banco'],
@@ -136,6 +142,11 @@ async function main() {
           roundData.challengeId === 'onde-guardar');
         check('rodada 2 dura 45 segundos', roundData.duration === 45);
       }
+      if (round === 2) {
+        check('rodada 3 é o desafio Arrume a mesa',
+          roundData.challengeId === 'arrume-a-mesa');
+        check('rodada 3 dura 60 segundos', roundData.duration === 60);
+      }
       const roundEndPromise = once(host, 'roundEnd');
       players.forEach((p, i) => {
         const actions = playsCorrect[i] ? CORRECT[round] : WRONG[round];
@@ -162,6 +173,14 @@ async function main() {
         check('rodada 2: explicação da TV traz o gabarito (OneDrive e SharePoint)',
           ['OneDrive', 'SharePoint', 'Tutorial pessoal', 'Planilha compartilhada', 'Modelo oficial']
             .every((s) => roundEnd.explanation.includes(s)));
+      } else if (round === 2) {
+        check('rodada 3: jogador 1 faz as 7 ações, ganha 140 + bônus e anda 1 passo',
+          r0.correct && r0.position === 3 && r0.points >= 140 && r0.points <= 190);
+        check('rodada 3: trancar a gaveta antes da hora não pontua; jogador 2 faz 1 ação, toca 2 distratores, fica com 0 e não anda',
+          !r1.correct && r1.position === 0 && r1.points === 0);
+        check('rodada 3: explicação da TV fala de gaveta trancada e bloqueios',
+          ['gaveta trancada', 'computador e celular bloqueados', 'mesa limpa']
+            .every((s) => roundEnd.explanation.toLowerCase().includes(s)));
       } else {
         check(`rodada ${round + 1}: jogador 1 acerta, anda 1 passo e pontua`,
           r0.correct && r0.position === round + 1 && r0.points >= 100);
