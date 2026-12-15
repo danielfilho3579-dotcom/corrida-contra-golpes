@@ -265,7 +265,7 @@ const CHALLENGES = [
     id: 'arrume-a-mesa',
     title: 'Desafio 3 — Arrume a mesa',
     instruction:
-      'Você vai sair da mesa. Arraste tudo que é papel e o crachá para dentro da gaveta, tranque a gaveta e bloqueie o computador e o celular: +20 por ação certa, −10 por toque errado, e quem fizer pelo menos 4 de 7 anda um passo.',
+      'Você vai sair da mesa. Deixe a mesa mais segura.',
     duration: 60,
     explanation:
       'Mesa limpa ao sair: papel e crachá guardados na gaveta e gaveta trancada, computador e celular bloqueados. Post-it com senha, documento sigiloso sobre a mesa, papel esquecido na impressora e crachá largado são convites para quem passa; tela desbloqueada entrega o seu acesso para outra pessoa. Levantou da mesa: guarde, tranque e bloqueie (no computador, Windows + L).',
