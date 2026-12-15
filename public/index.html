@@ -10,7 +10,8 @@
   <!-- Tela inicial: só título, QR Code e botão Iniciar -->
   <main id="screen-home" class="screen">
     <h1 class="game-title">Corrida<br />contra golpes</h1>
-    <div id="home-qr" class="qr-box" aria-label="QR Code do jogo"></div>
+    <div id="home-qr" class="qr-box qr-clickable" role="button" tabindex="0"
+      title="Clique para ampliar" aria-label="QR Code do jogo. Clique para ampliar"></div>
     <button id="btn-host-start" class="btn-big">Iniciar</button>
     <button id="btn-join-code" class="link-discreet" type="button">Entrar com código da sala</button>
     <form id="form-code" class="hidden">
@@ -24,11 +25,13 @@
     <header class="host-header">
       <div class="host-title">Corrida contra golpes</div>
       <div class="host-room">
-        <div id="host-qr" class="qr-box small"></div>
+        <div id="host-qr" class="qr-box small qr-clickable" role="button" tabindex="0"
+          title="Clique para ampliar"
+          aria-label="QR Code da sala. Clique para ampliar"></div>
         <div>
           <div class="host-code-label">Código da sala</div>
           <div id="host-code" class="host-code">----</div>
-          <div class="host-hint">Aponte a câmera do celular para o QR Code</div>
+          <div class="host-hint">Aponte a câmera do celular para o QR Code. Clique nele para ampliar.</div>
         </div>
       </div>
     </header>
@@ -103,6 +106,19 @@
       <p class="waiting-text">Veja o pódio na TV.</p>
     </section>
   </main>
+
+  <!-- QR Code ampliado (apresentador): clique em qualquer lugar ou Esc fecha -->
+  <div id="qr-overlay" class="hidden" role="dialog" aria-modal="true"
+    aria-label="QR Code ampliado. Clique em qualquer lugar ou aperte Esc para fechar">
+    <div class="qr-overlay-card">
+      <div id="qr-overlay-box" class="qr-box qr-overlay-qr"></div>
+      <div id="qr-overlay-code-wrap" class="hidden">
+        <div class="host-code-label">Código da sala</div>
+        <div id="qr-overlay-code" class="qr-overlay-code">----</div>
+      </div>
+      <div class="qr-overlay-hint">Clique em qualquer lugar ou aperte Esc para fechar</div>
+    </div>
+  </div>
 
   <div id="countdown" class="hidden"><span id="countdown-number">3</span></div>
 

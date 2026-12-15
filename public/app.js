@@ -33,6 +33,49 @@ function makeQR(el, text) {
   }
 }
 
+// QR Code ampliado do apresentador: clicar no QR pequeno abre ele grande
+// no centro da tela, com o código da sala, para ler de longe. Clicar de
+// novo em qualquer lugar da sobreposição (ou apertar Esc) fecha.
+let homeQrText = '';
+let hostQrText = '';
+let qrOverlayReturnFocus = null;
+
+function openQrOverlay(text, code) {
+  if (!text) return;
+  makeQR($('qr-overlay-box'), text);
+  $('qr-overlay-code-wrap').classList.toggle('hidden', !code);
+  if (code) $('qr-overlay-code').textContent = code;
+  qrOverlayReturnFocus = document.activeElement;
+  $('qr-overlay').classList.remove('hidden');
+  $('qr-overlay').focus();
+}
+
+function closeQrOverlay() {
+  if ($('qr-overlay').classList.contains('hidden')) return;
+  $('qr-overlay').classList.add('hidden');
+  if (qrOverlayReturnFocus && qrOverlayReturnFocus.focus) qrOverlayReturnFocus.focus();
+  qrOverlayReturnFocus = null;
+}
+
+function wireQrZoom(el, getText, getCode) {
+  const open = () => openQrOverlay(getText(), getCode ? getCode() : null);
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
+    }
+  });
+}
+
+$('qr-overlay').tabIndex = -1;
+$('qr-overlay').addEventListener('click', closeQrOverlay);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeQrOverlay();
+});
+wireQrZoom($('home-qr'), () => homeQrText);
+wireQrZoom($('host-qr'), () => hostQrText, () => roomCode);
+
 // ---------------------------------------------------------------------------
 // Tela inicial / entrada
 // ---------------------------------------------------------------------------
@@ -42,7 +85,8 @@ if (salaParam) {
   showScreen('screen-join');
 } else {
   showScreen('screen-home');
-  makeQR($('home-qr'), location.origin + location.pathname);
+  homeQrText = location.origin + location.pathname;
+  makeQR($('home-qr'), homeQrText);
 }
 
 $('btn-host-start').addEventListener('click', () => {
@@ -51,7 +95,8 @@ $('btn-host-start').addEventListener('click', () => {
     role = 'host';
     roomCode = res.code;
     $('host-code').textContent = res.code;
-    makeQR($('host-qr'), `${location.origin}${location.pathname}?sala=${res.code}`);
+    hostQrText = `${location.origin}${location.pathname}?sala=${res.code}`;
+    makeQR($('host-qr'), hostQrText);
     showScreen('screen-host');
   });
 });
