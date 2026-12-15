@@ -18,7 +18,11 @@ próprio celular, com **início sincronizado** — quando o apresentador aperta
      de autoridade, prazo de 15 minutos, link com subdomínio enganando e
      anexo `relatorio-acesso.pdf.exe`); cada sinal vale +20, toque errado
      tira 10 e quem acha pelo menos 5 de 8 anda o passo (60 segundos);
-  2. Arrastar documento sigiloso para o destino seguro;
+  2. "Onde guardar?": arrastar 8 itens curtos (Tutorial pessoal, Rascunho,
+     Anotações, Arquivo em edição, Planilha compartilhada, Ata da equipe,
+     Álbum do evento e Modelo oficial) para a caixa certa, OneDrive (seu
+     espaço) ou SharePoint (espaço da equipe); cada acerto vale +20, erro
+     tira 10 e quem acerta pelo menos 5 de 8 anda o passo (45 segundos);
   3. Limpar a mesa (post-it com senha, tela desbloqueada, crachá);
   4. WhatsApp do falso diretor (número novo + urgência + áudio imitando a voz);
   5. Pen drive achado com etiqueta "Folha de pagamento 2026";

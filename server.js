@@ -86,16 +86,75 @@ const CHALLENGES = [
     },
   },
   {
-    id: 'documento-destino',
-    title: 'Desafio 2 — Documento sigiloso',
-    instruction: 'Arraste o documento sigiloso para o destino seguro.',
-    duration: 30,
+    id: 'onde-guardar',
+    title: 'Desafio 2 — Onde guardar?',
+    instruction:
+      'Arraste cada item para onde ele deve ser guardado: +20 por acerto, −10 por erro, e quem guardar pelo menos 5 de 8 anda um passo.',
+    duration: 45,
     explanation:
-      'Documento sigiloso mora na pasta do setor no SharePoint, com acesso controlado e registro de quem abriu. Pasta de outro setor expõe para quem não deve ver, link público expõe para qualquer um e WhatsApp pessoal tira o arquivo do controle da empresa.',
-    init: () => ({}),
+      'Gabarito — OneDrive: Tutorial pessoal, Rascunho, Anotações e Arquivo em edição. SharePoint: Planilha compartilhada, Ata da equipe, Álbum do evento e Modelo oficial. A ideia central: o OneDrive é o seu espaço pessoal de trabalho, para o que ainda é só seu; o SharePoint é o espaço da equipe/setor, para o que é de todos e precisa continuar acessível mesmo quando alguém sai de férias ou muda de função.',
+    init: () => ({ placed: new Map(), hits: 0, misses: 0 }),
     action(state, value) {
-      const correct = value === 'sharepoint-setor';
-      return { ok: correct, done: true, correct, progress: correct ? 1 : 0 };
+      const answerKey = {
+        'tutorial-pessoal': 'onedrive',
+        'rascunho': 'onedrive',
+        'anotacoes': 'onedrive',
+        'arquivo-em-edicao': 'onedrive',
+        'planilha-compartilhada': 'sharepoint',
+        'ata-da-equipe': 'sharepoint',
+        'album-do-evento': 'sharepoint',
+        'modelo-oficial': 'sharepoint',
+      };
+      const total = Object.keys(answerKey).length;
+      const roundPoints = () => state.hits * 20 - state.misses * 10;
+      if (value === 'concluir') {
+        return {
+          ok: state.hits >= 5,
+          done: true,
+          correct: state.hits >= 5,
+          progress: state.placed.size,
+          misses: state.misses,
+          pointsDelta: 0,
+          roundPoints: roundPoints(),
+        };
+      }
+      if (!value || typeof value !== 'object') {
+        return {
+          ok: false, done: false, progress: state.placed.size,
+          misses: state.misses, pointsDelta: 0, roundPoints: roundPoints(),
+        };
+      }
+      const { item, box } = value;
+      // Item desconhecido, caixa desconhecida ou item já guardado: sem efeito
+      // (não dá para pontuar duas vezes nem corrigir depois de guardar).
+      if (!(item in answerKey) || !['onedrive', 'sharepoint'].includes(box) || state.placed.has(item)) {
+        return {
+          ok: false, done: false, progress: state.placed.size,
+          misses: state.misses, pointsDelta: 0, roundPoints: roundPoints(),
+        };
+      }
+      state.placed.set(item, box);
+      const hit = answerKey[item] === box;
+      if (hit) state.hits += 1;
+      else state.misses += 1;
+      const done = state.placed.size === total;
+      return {
+        ok: hit,
+        done,
+        correct: done && state.hits >= 5,
+        progress: state.placed.size,
+        misses: state.misses,
+        pointsDelta: hit ? 20 : -10,
+        roundPoints: roundPoints(),
+      };
+    },
+    // Pontuação própria, mesmo esquema do Desafio 1: +20 por item na caixa
+    // certa, -10 por item na caixa errada e bônus de velocidade (até +50)
+    // só para quem acerta pelo menos 5 dos 8.
+    score(state, bonus) {
+      const correct = state.hits >= 5;
+      const points = state.hits * 20 - state.misses * 10 + (correct ? bonus : 0);
+      return { correct, points };
     },
   },
   {
