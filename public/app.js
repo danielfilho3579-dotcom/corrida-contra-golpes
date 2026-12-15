@@ -446,6 +446,53 @@ socket.on('roundEnd', (data) => {
   }
 });
 
+// Pódio estilo Kahoot: os blocos entram um por vez, do último para o
+// primeiro (3º, depois 2º, por último o 1º com confete). Ordem visual
+// na tela: 2º à esquerda, 1º no centro mais alto, 3º à direita. Com
+// menos de 3 jogadores, mostra só os lugares que existem, mantendo a
+// entrada do último para o primeiro.
+const PODIUM_STEP_SECONDS = 0.9;
+function podiumHtml(ranking, compact) {
+  const top = ranking.slice(0, 3);
+  const order = [top[1], top[0], top[2]].filter(Boolean);
+  // Atraso de entrada de cada lugar: o pior lugar entra primeiro e o
+  // 1º entra por último (ex.: 3 jogadores -> 3º em 0s, 2º em 0,9s, 1º em 1,8s).
+  const delayOf = (place) => (top.length - 1 - place) * PODIUM_STEP_SECONDS;
+  const firstDelay = delayOf(0);
+  const columns = order.map((p) => {
+    const place = ranking.indexOf(p);
+    return `<div class="podium-column place-${place + 1}${place === 0 ? ' first' : ''}"
+        style="animation-delay:${delayOf(place).toFixed(2)}s">
+      <div class="p-name">${escapeHtml(p.name)}</div>
+      <div class="p-avatar">${avatarSVG(p.avatar)}</div>
+      <div class="podium-block">
+        <div class="podium-badge">${place + 1}</div>
+        <div class="podium-points">${p.score}</div>
+        <div class="podium-house">casa ${p.position}/${TOTAL_STEPS}</div>
+      </div>
+    </div>`;
+  }).join('');
+  // Confete só quando o 1º lugar entra.
+  const confettiColors = ['#ffb703', '#e63946', '#2a9d4a', '#1d7fd1', '#ff7b00', '#ffffff'];
+  let confetti = '';
+  for (let i = 0; i < 90; i++) {
+    const left = Math.random() * 100;
+    const drift = (Math.random() * 160 - 80).toFixed(0);
+    const spin = (Math.random() * 720 - 360).toFixed(0);
+    const delay = firstDelay + Math.random() * 0.5;
+    const duration = 1.8 + Math.random() * 1.2;
+    confetti += `<span class="confetti-piece" style="left:${left.toFixed(1)}%;
+      background:${confettiColors[i % confettiColors.length]};
+      --drift:${drift}px; --spin:${spin}deg;
+      animation-delay:${delay.toFixed(2)}s; animation-duration:${duration.toFixed(2)}s"></span>`;
+  }
+  return `<div class="podium-stage${compact ? ' podium-compact' : ''}"
+      style="--first-delay:${firstDelay.toFixed(2)}s">
+    <div class="podium-confetti" aria-hidden="true">${confetti}</div>
+    <div class="podium-top">${columns}</div>
+  </div>`;
+}
+
 socket.on('podium', (data) => {
   stopTimerBar();
   players = data.ranking;
@@ -455,26 +502,14 @@ socket.on('podium', (data) => {
     $('host-explanation').classList.add('hidden');
     $('btn-next-round').classList.add('hidden');
     $('btn-restart').classList.remove('hidden');
-    const medals = ['🥇', '🥈', '🥉'];
-    const top = data.ranking.slice(0, 3);
-    // Ordem visual do pódio: 2º, 1º, 3º
-    const order = [top[1], top[0], top[2]].filter(Boolean);
-    const podiumHtml = order.map((p) => {
-      const place = data.ranking.indexOf(p);
-      return `<div class="podium-place ${place === 0 ? 'first' : ''}">
-        <div class="medal">${medals[place]}</div>
-        <div class="p-avatar">${avatarSVG(p.avatar)}</div>
-        <div class="p-name">${escapeHtml(p.name)}</div>
-        <div>casa ${p.position}/${TOTAL_STEPS} · ${p.score} pts</div>
-      </div>`;
-    }).join('');
     const tableHtml = data.ranking.map((p, i) => `
       <tr><td>${i + 1}º</td>
       <td><span class="p-avatar">${avatarSVG(p.avatar)}</span> ${escapeHtml(p.name)}</td>
       <td>casa ${p.position}/${TOTAL_STEPS}</td><td><strong>${p.score} pts</strong></td></tr>`).join('');
+    const tableDelay = (Math.min(3, data.ranking.length) * PODIUM_STEP_SECONDS).toFixed(2);
     const podium = $('host-podium');
-    podium.innerHTML = `<div class="podium-top">${podiumHtml}</div>
-      <table class="ranking-table">${tableHtml}</table>`;
+    podium.innerHTML = `${podiumHtml(data.ranking, false)}
+      <table class="ranking-table podium-table-in" style="animation-delay:${tableDelay}s">${tableHtml}</table>`;
     podium.classList.remove('hidden');
     podium.scrollIntoView({ behavior: 'smooth' });
   }
@@ -485,6 +520,7 @@ socket.on('podium', (data) => {
     $('final-summary').innerHTML = me
       ? `Você terminou em <strong>${place + 1}º lugar</strong><br />casa ${me.position}/${TOTAL_STEPS} · ${me.score} pontos`
       : '';
+    $('player-podium').innerHTML = podiumHtml(data.ranking, true);
     if (me) {
       $('player-score').textContent = `${me.score} pts`;
       renderMyLane($('player-lane-final'), me.position);

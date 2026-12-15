@@ -144,13 +144,108 @@ body {
 #host-answered { font-size: 18px; font-weight: 700; }
 
 #host-podium { width: 100%; }
-.podium-top { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin: 10px 0 22px; }
-.podium-place { background: rgba(255,255,255,.1); border-radius: 18px; padding: 18px; width: 220px; }
-.podium-place .medal { font-size: 44px; }
-.podium-place .p-avatar { width: 84px; height: 84px; margin: 6px auto; }
-.podium-place .p-avatar svg { width: 100%; height: 100%; }
-.podium-place .p-name { font-size: 26px; font-weight: 900; }
-.podium-place.first { background: rgba(255,183,3,.25); padding-bottom: 34px; }
+#player-podium { width: 100%; }
+
+/* Pódio estilo Kahoot: blocos roxos, 1º no centro mais alto com confete.
+   Entrada um por vez, do último para o primeiro (atraso definido no JS):
+   cada coluna sobe deslizando com leve escala e um pequeno salto final. */
+.podium-stage { position: relative; width: 100%; overflow: hidden; padding-top: 8px; }
+.podium-top {
+  display: flex; justify-content: center; align-items: flex-end;
+  gap: clamp(8px, 2vw, 22px); margin: 10px auto 22px; max-width: 760px;
+}
+.podium-column {
+  flex: 1; max-width: 230px; min-width: 0;
+  display: flex; flex-direction: column; align-items: center;
+  opacity: 0;
+  animation: podium-rise .75s cubic-bezier(.2, 1.35, .35, 1) both;
+  will-change: transform, opacity;
+}
+@keyframes podium-rise {
+  0% { opacity: 0; transform: translateY(72%) scale(.88); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.podium-column .p-name {
+  font-size: clamp(19px, 3.4vw, 30px); font-weight: 900; line-height: 1.15;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 3px 0 rgba(0,0,0,.3);
+}
+.podium-column .p-avatar { width: clamp(64px, 11vw, 96px); height: clamp(64px, 11vw, 96px); margin: 6px auto 10px; }
+.podium-column .p-avatar svg { width: 100%; height: 100%; }
+.podium-block {
+  width: 100%; border-radius: 14px 14px 0 0; padding: 18px 10px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: linear-gradient(180deg, #5b2ea6, #3c1a75);
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.22), 0 14px 28px rgba(0,0,0,.35);
+}
+.place-1 .podium-block { min-height: 205px; background: linear-gradient(180deg, #6d35c4, #451f8c); }
+.place-2 .podium-block { min-height: 152px; }
+.place-3 .podium-block { min-height: 116px; background: linear-gradient(180deg, #51289b, #351768); }
+.podium-badge {
+  width: 58px; height: 58px; display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 900; color: #fff;
+  clip-path: polygon(50% 0, 100% 25%, 82% 100%, 18% 100%, 0 25%);
+  background: #8d99ae; padding-bottom: 8px;
+}
+.place-1 .podium-badge { background: linear-gradient(180deg, #ffc61a, #f59e00); color: #5a3b00; width: 68px; height: 68px; font-size: 36px; }
+.place-2 .podium-badge { background: linear-gradient(180deg, #d7dee9, #9aa8bd); color: #33415c; }
+.place-3 .podium-badge { background: linear-gradient(180deg, #e09a5f, #b96a32); color: #4a2408; }
+.podium-points { font-size: clamp(24px, 4vw, 38px); font-weight: 900; line-height: 1; }
+.podium-house { font-size: 15px; font-weight: 700; opacity: .85; }
+/* Destaque do 1º lugar assim que ele entra: brilho pulsante no bloco. */
+.podium-column.first .podium-block {
+  animation: podium-glow 1.1s ease-in-out calc(var(--first-delay, 0s) + .55s) 3;
+}
+@keyframes podium-glow {
+  0%, 100% { box-shadow: inset 0 3px 0 rgba(255,255,255,.22), 0 14px 28px rgba(0,0,0,.35); }
+  50% { box-shadow: inset 0 3px 0 rgba(255,255,255,.35), 0 0 42px rgba(255,183,3,.75), 0 14px 28px rgba(0,0,0,.35); }
+}
+.podium-column.first .p-avatar {
+  animation: podium-winner-bounce .9s ease-in-out calc(var(--first-delay, 0s) + .6s) 2;
+}
+@keyframes podium-winner-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-14px) scale(1.08); }
+}
+/* Confete caindo sobre o pódio quando o 1º lugar entra. */
+.podium-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+.confetti-piece {
+  position: absolute; top: -16px; width: 10px; height: 16px; border-radius: 2px;
+  opacity: 0;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+  animation-fill-mode: both;
+}
+@keyframes confetti-fall {
+  0% { opacity: 0; transform: translate(0, -20px) rotate(0deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift, 0px), 430px) rotate(var(--spin, 360deg)); }
+}
+/* Placar completo aparece depois da sequência do pódio. */
+.podium-table-in { opacity: 0; animation: podium-table-fade .6s ease both; }
+@keyframes podium-table-fade {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Versão compacta na tela do jogador (celular). */
+.podium-compact .podium-top { max-width: 520px; margin-bottom: 8px; }
+.podium-compact .podium-column .p-name { font-size: clamp(16px, 5vw, 22px); }
+.podium-compact .podium-column .p-avatar { width: clamp(52px, 17vw, 76px); height: clamp(52px, 17vw, 76px); }
+.podium-compact .place-1 .podium-block { min-height: 158px; }
+.podium-compact .place-2 .podium-block { min-height: 120px; }
+.podium-compact .place-3 .podium-block { min-height: 94px; }
+.podium-compact .podium-badge { width: 46px; height: 46px; font-size: 24px; }
+.podium-compact .place-1 .podium-badge { width: 54px; height: 54px; font-size: 29px; }
+.podium-compact .podium-points { font-size: clamp(20px, 6vw, 30px); }
+.podium-compact .podium-house { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .podium-column, .podium-table-in, .confetti-piece,
+  .podium-column.first .podium-block, .podium-column.first .p-avatar {
+    animation: none; opacity: 1; transform: none;
+  }
+  .confetti-piece { display: none; }
+}
 .ranking-table { margin: 0 auto; border-collapse: collapse; font-size: 20px; }
 .ranking-table td { padding: 7px 16px; text-align: left; }
 .ranking-table .p-avatar { width: 34px; height: 34px; display: inline-block; vertical-align: middle; }
