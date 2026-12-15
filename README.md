@@ -23,7 +23,11 @@ próprio celular, com **início sincronizado** — quando o apresentador aperta
      Álbum do evento e Modelo oficial) para a caixa certa, OneDrive (seu
      espaço) ou SharePoint (espaço da equipe); cada acerto vale +20, erro
      tira 10 e quem acerta pelo menos 5 de 8 anda o passo (45 segundos);
-  3. Limpar a mesa (post-it com senha, tela desbloqueada, crachá);
+  3. "Arrume a mesa": arrastar post-it com senha, documento sigiloso, papel
+     da impressora e crachá para dentro da gaveta, trancar a gaveta (só
+     depois de guardar tudo) e bloquear computador e celular; cada ação
+     certa vale +20, toque em distrator tira 10 e quem faz pelo menos 4
+     de 7 anda o passo (60 segundos);
   4. WhatsApp do falso diretor (número novo + urgência + áudio imitando a voz);
   5. Pen drive achado com etiqueta "Folha de pagamento 2026";
   6. Comparar dados bancários de fornecedor e achar o dígito trocado;
