@@ -13,7 +13,17 @@ const AVATARS = ['pinguim', 'urso', 'caveira', 'hamburguer', 'macaco'];
 const CORRECT = [
   // Desafio 1: os 8 sinais (encerra sozinho ao encontrar todos)
   ['assunto', 'remetente', 'horario', 'saudacao', 'autoridade', 'prazo', 'link', 'anexo'],
-  ['sharepoint-setor'],
+  // Desafio 2: os 8 itens nas caixas certas (encerra sozinho ao guardar todos)
+  [
+    { item: 'tutorial-pessoal', box: 'onedrive' },
+    { item: 'rascunho', box: 'onedrive' },
+    { item: 'anotacoes', box: 'onedrive' },
+    { item: 'arquivo-em-edicao', box: 'onedrive' },
+    { item: 'planilha-compartilhada', box: 'sharepoint' },
+    { item: 'ata-da-equipe', box: 'sharepoint' },
+    { item: 'album-do-evento', box: 'sharepoint' },
+    { item: 'modelo-oficial', box: 'sharepoint' },
+  ],
   ['postit-lixeira', 'bloquear-tela', 'guardar-cracha'],
   ['numero-desconhecido', 'ligar-confirmar'],
   ['entregar-ti'],
@@ -28,7 +38,17 @@ const CORRECT = [
 const WRONG = [
   // Desafio 1: 1 sinal (+20) e 5 toques errados (-50) = -30, sem andar
   ['assunto', 'destinatario', 'setor', 'data', 'corpo-rotina', 'assinatura', 'concluir'],
-  ['whatsapp'],
+  // Desafio 2: 2 acertos (+40) e 6 erros (-60) = -20, sem andar
+  [
+    { item: 'tutorial-pessoal', box: 'onedrive' },
+    { item: 'rascunho', box: 'onedrive' },
+    { item: 'anotacoes', box: 'sharepoint' },
+    { item: 'arquivo-em-edicao', box: 'sharepoint' },
+    { item: 'planilha-compartilhada', box: 'onedrive' },
+    { item: 'ata-da-equipe', box: 'onedrive' },
+    { item: 'album-do-evento', box: 'onedrive' },
+    { item: 'modelo-oficial', box: 'onedrive' },
+  ],
   ['outro', 'outro', 'outro'],
   ['transferir'],
   ['computador'],
@@ -105,10 +125,16 @@ async function main() {
 
     // Joga as 7 rodadas
     for (let round = 0; round < 7; round++) {
+      let roundData = firstRound[0];
       if (round > 0) {
         const starts = players.map((p) => once(p.socket, 'roundStart'));
         host.emit('nextRound');
-        await Promise.all(starts);
+        roundData = (await Promise.all(starts))[0];
+      }
+      if (round === 1) {
+        check('rodada 2 é o desafio Onde guardar? (OneDrive x SharePoint)',
+          roundData.challengeId === 'onde-guardar');
+        check('rodada 2 dura 45 segundos', roundData.duration === 45);
       }
       const roundEndPromise = once(host, 'roundEnd');
       players.forEach((p, i) => {
@@ -127,6 +153,14 @@ async function main() {
           !r1.correct && r1.position === 0 && r1.points === -30);
         check('rodada 1: explicação da TV lista os sinais (rnicrosoft, 23h47, subdomínio, anexo)',
           ['rnicrosoft.com', '23h47', 'login-seguro.net', 'relatorio-acesso.pdf.exe']
+            .every((s) => roundEnd.explanation.includes(s)));
+      } else if (round === 1) {
+        check('rodada 2: jogador 1 guarda os 8 certos, ganha 160 + bônus e anda 1 passo',
+          r0.correct && r0.position === 2 && r0.points >= 160 && r0.points <= 210);
+        check('rodada 2: jogador 2 acerta 2 e erra 6, perde 20 pontos e não anda',
+          !r1.correct && r1.position === 0 && r1.points === -20);
+        check('rodada 2: explicação da TV traz o gabarito (OneDrive e SharePoint)',
+          ['OneDrive', 'SharePoint', 'Tutorial pessoal', 'Planilha compartilhada', 'Modelo oficial']
             .every((s) => roundEnd.explanation.includes(s)));
       } else {
         check(`rodada ${round + 1}: jogador 1 acerta, anda 1 passo e pontua`,
