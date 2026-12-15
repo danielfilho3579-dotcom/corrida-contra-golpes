@@ -1,0 +1,447 @@
+// Corrida contra golpes — servidor do jogo
+// Express + Socket.IO. Estado das salas em memória (sem banco de dados).
+// O servidor valida todas as respostas: pontos e posições nunca vêm do cliente.
+
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+// ---------------------------------------------------------------------------
+// Desafios: definição e validação no servidor
+// Cada desafio tem uma máquina de estados por jogador:
+//   init()        -> estado inicial da tentativa
+//   action(state, value) -> { ok, done, correct, progress, message }
+// "ok" = a ação foi um acerto parcial; "done" = tentativa encerrada;
+// "correct" = acertou o desafio inteiro.
+// ---------------------------------------------------------------------------
+
+const CHALLENGES = [
+  {
+    id: 'email-tres-erros',
+    title: 'Desafio 1 — E-mail suspeito',
+    instruction: 'Este e-mail chegou na caixa de entrada do setor. Toque nos TRÊS sinais de golpe escondidos nele.',
+    duration: 40,
+    explanation:
+      'Os três sinais: o remetente é rnicrosoft.com (RN no lugar do M), o link aponta para um domínio trocado e o anexo tem extensão dupla (relatorio.pdf.exe), um executável disfarçado de PDF. E-mail assim vai direto para a lixeira e o TI é avisado.',
+    init: () => ({ found: new Set(), misses: 0 }),
+    action(state, value) {
+      const targets = ['remetente', 'link', 'anexo'];
+      if (targets.includes(value)) {
+        if (state.found.has(value)) return { ok: true, done: false, progress: state.found.size };
+        state.found.add(value);
+        const done = state.found.size === 3;
+        return { ok: true, done, correct: done, progress: state.found.size };
+      }
+      state.misses += 1;
+      const done = state.misses >= 3;
+      return { ok: false, done, correct: false, progress: state.found.size, misses: state.misses };
+    },
+  },
+  {
+    id: 'documento-destino',
+    title: 'Desafio 2 — Documento sigiloso',
+    instruction: 'Arraste o documento sigiloso para o destino seguro.',
+    duration: 30,
+    explanation:
+      'Documento sigiloso mora na pasta do setor no SharePoint, com acesso controlado e registro de quem abriu. Pasta de outro setor expõe para quem não deve ver, link público expõe para qualquer um e WhatsApp pessoal tira o arquivo do controle da empresa.',
+    init: () => ({}),
+    action(state, value) {
+      const correct = value === 'sharepoint-setor';
+      return { ok: correct, done: true, correct, progress: correct ? 1 : 0 };
+    },
+  },
+  {
+    id: 'limpar-mesa',
+    title: 'Desafio 3 — Mesa desprotegida',
+    instruction: 'A mesa ficou assim no horário de almoço. Resolva os TRÊS problemas: arraste o post-it para a lixeira, bloqueie a tela e guarde o crachá.',
+    duration: 40,
+    explanation:
+      'Senha em post-it, tela desbloqueada e senha anotada no crachá são três portas abertas ao mesmo tempo. Senha não se anota em papel, tela se bloqueia com Windows + L ao levantar e crachá fica com você, sem senha escrita.',
+    init: () => ({ doneActions: new Set(), misses: 0 }),
+    action(state, value) {
+      const targets = ['postit-lixeira', 'bloquear-tela', 'guardar-cracha'];
+      if (targets.includes(value)) {
+        state.doneActions.add(value);
+        const done = state.doneActions.size === 3;
+        return { ok: true, done, correct: done, progress: state.doneActions.size };
+      }
+      state.misses += 1;
+      const done = state.misses >= 3;
+      return { ok: false, done, correct: false, progress: state.doneActions.size, misses: state.misses };
+    },
+  },
+  {
+    id: 'whatsapp-diretor',
+    title: 'Desafio 4 — Mensagem do "diretor"',
+    instruction: 'Chegou esta mensagem pedindo uma transferência urgente. Primeiro toque no sinal de golpe, depois escolha a ação certa.',
+    duration: 35,
+    explanation:
+      'Número novo, urgência e até áudio imitando a voz: é o golpe do falso diretor, hoje reforçado por inteligência artificial. A defesa é simples e inegociável: confirmar por outro canal, ligando no número já conhecido, antes de qualquer transferência.',
+    init: () => ({ spotted: false, misses: 0 }),
+    action(state, value) {
+      if (value === 'numero-desconhecido') {
+        state.spotted = true;
+        return { ok: true, done: false, progress: 1 };
+      }
+      if (value === 'ligar-confirmar') {
+        if (!state.spotted) {
+          state.misses += 1;
+          return { ok: false, done: state.misses >= 3, correct: false, progress: 0, misses: state.misses, message: 'Primeiro identifique o sinal de golpe na conversa.' };
+        }
+        return { ok: true, done: true, correct: true, progress: 2 };
+      }
+      // transferir, responder pedindo dados etc.: errou o desafio
+      return { ok: false, done: true, correct: false, progress: state.spotted ? 1 : 0 };
+    },
+  },
+  {
+    id: 'pendrive-achado',
+    title: 'Desafio 5 — Pen drive achado',
+    instruction: 'Você achou este pen drive no corredor. Arraste para o destino certo.',
+    duration: 25,
+    explanation:
+      'Etiqueta convincente é justamente a isca: "Folha de pagamento 2026" foi feita para despertar curiosidade. Pen drive achado pode carregar vírus que se instala ao conectar. O destino certo é entregar ao TI, sem espetar em nenhum computador.',
+    init: () => ({}),
+    action(state, value) {
+      const correct = value === 'entregar-ti';
+      return { ok: correct, done: true, correct, progress: correct ? 1 : 0 };
+    },
+  },
+  {
+    id: 'dados-bancarios',
+    title: 'Desafio 6 — Troca de dados bancários',
+    instruction: 'O fornecedor pediu alteração dos dados bancários. Compare com o cadastro original e toque no dado que mudou.',
+    duration: 35,
+    explanation:
+      'Um único dígito trocado no meio da conta desvia o pagamento inteiro para o golpista. Alteração de dados bancários de fornecedor só se confirma ligando no telefone já cadastrado, nunca pelo contato que veio no próprio pedido.',
+    init: () => ({ misses: 0 }),
+    action(state, value) {
+      if (value === 'conta') return { ok: true, done: true, correct: true, progress: 1 };
+      state.misses += 1;
+      const done = state.misses >= 2;
+      return { ok: false, done, correct: false, progress: 0, misses: state.misses };
+    },
+  },
+  {
+    id: 'permissao-link',
+    title: 'Desafio 7 — Compartilhamento aberto',
+    instruction: 'Esta pasta foi compartilhada de forma insegura. Ajuste as três configurações e confirme: somente pessoas do setor, apenas visualizando.',
+    duration: 40,
+    explanation:
+      '"Qualquer pessoa com o link pode editar" entrega a pasta para o mundo inteiro, inclusive para fora da empresa. O compartilhamento seguro é: somente pessoas do setor, sem acesso externo e apenas visualização para quem não precisa alterar.',
+    init: () => ({ acesso: 'qualquer', permissao: 'editar', externo: true, confirmMisses: 0 }),
+    action(state, value) {
+      // value: { campo: 'acesso'|'permissao'|'externo', valor: ... } ou { campo: 'confirmar' }
+      if (!value || typeof value !== 'object') return { ok: false, done: false, progress: 0 };
+      if (value.campo === 'acesso') state.acesso = value.valor;
+      else if (value.campo === 'permissao') state.permissao = value.valor;
+      else if (value.campo === 'externo') state.externo = Boolean(value.valor);
+      else if (value.campo === 'confirmar') {
+        const correct = state.acesso === 'setor' && state.permissao === 'visualizar' && state.externo === false;
+        if (correct) return { ok: true, done: true, correct: true, progress: 3 };
+        state.confirmMisses += 1;
+        const done = state.confirmMisses >= 2;
+        return { ok: false, done, correct: false, progress: 0, misses: state.confirmMisses, message: 'Ainda não está seguro. Revise as três configurações.' };
+      } else {
+        return { ok: false, done: false, progress: 0 };
+      }
+      const progress =
+        (state.acesso === 'setor' ? 1 : 0) +
+        (state.permissao === 'visualizar' ? 1 : 0) +
+        (state.externo === false ? 1 : 0);
+      return { ok: true, done: false, progress };
+    },
+  },
+];
+
+const TOTAL_STEPS = CHALLENGES.length; // 7 casas até o centro
+const LANE_COLORS = [
+  '#e63946', '#1d7fd1', '#2a9d4a', '#f4b400', '#7b2fbf',
+  '#ff7b00', '#00a6a6', '#d6336c', '#5a6c00', '#3a5ccc',
+  '#b5651d', '#00897b',
+];
+
+// ---------------------------------------------------------------------------
+// Salas
+// ---------------------------------------------------------------------------
+
+const rooms = new Map(); // code -> room
+
+function makeCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code;
+  do {
+    code = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  } while (rooms.has(code));
+  return code;
+}
+
+function publicPlayers(room) {
+  return [...room.players.values()].map((p) => ({
+    id: p.id,
+    name: p.name,
+    avatar: p.avatar,
+    color: p.color,
+    position: p.position,
+    score: p.score,
+    connected: p.connected,
+  }));
+}
+
+function broadcastLobby(room) {
+  io.to(room.code).emit('lobbyUpdate', {
+    code: room.code,
+    state: room.state,
+    players: publicPlayers(room),
+  });
+}
+
+function clearRoomTimer(room) {
+  if (room.timer) {
+    clearTimeout(room.timer);
+    room.timer = null;
+  }
+}
+
+function startRound(room) {
+  const challenge = CHALLENGES[room.roundIndex];
+  room.state = 'round';
+  room.roundStartedAt = Date.now();
+  room.attempts = new Map();
+  for (const player of room.players.values()) {
+    room.attempts.set(player.id, {
+      state: challenge.init(),
+      done: false,
+      correct: false,
+      answeredAt: null,
+      points: 0,
+    });
+  }
+  io.to(room.code).emit('roundStart', {
+    roundIndex: room.roundIndex,
+    totalRounds: CHALLENGES.length,
+    challengeId: challenge.id,
+    title: challenge.title,
+    instruction: challenge.instruction,
+    duration: challenge.duration,
+  });
+  clearRoomTimer(room);
+  room.timer = setTimeout(() => endRound(room), challenge.duration * 1000);
+  // Se ninguém estiver conectado, encerra rápido para não travar a sala.
+  checkRoundComplete(room);
+}
+
+function checkRoundComplete(room) {
+  if (room.state !== 'round') return;
+  const connected = [...room.players.values()].filter((p) => p.connected);
+  if (connected.length === 0) return;
+  const allDone = connected.every((p) => room.attempts.get(p.id)?.done);
+  if (allDone) endRound(room);
+}
+
+function endRound(room) {
+  if (room.state !== 'round') return;
+  clearRoomTimer(room);
+  room.state = 'reveal';
+  const challenge = CHALLENGES[room.roundIndex];
+  const results = [];
+  for (const player of room.players.values()) {
+    const attempt = room.attempts.get(player.id);
+    const correct = Boolean(attempt && attempt.done && attempt.correct);
+    let points = 0;
+    if (correct) {
+      const elapsedSec = (attempt.answeredAt - room.roundStartedAt) / 1000;
+      const remaining = Math.max(0, challenge.duration - elapsedSec);
+      const bonus = Math.round((50 * remaining) / challenge.duration);
+      points = 100 + bonus;
+      player.position = Math.min(TOTAL_STEPS, player.position + 1);
+    } else {
+      points = -50;
+    }
+    player.score = Math.max(0, player.score + points);
+    results.push({ playerId: player.id, correct, points, position: player.position, score: player.score });
+  }
+  io.to(room.code).emit('roundEnd', {
+    roundIndex: room.roundIndex,
+    totalRounds: CHALLENGES.length,
+    challengeId: challenge.id,
+    explanation: challenge.explanation,
+    isLast: room.roundIndex === CHALLENGES.length - 1,
+    results,
+    players: publicPlayers(room),
+  });
+}
+
+function finishGame(room) {
+  room.state = 'podium';
+  const ranking = publicPlayers(room).sort(
+    (a, b) => b.position - a.position || b.score - a.score
+  );
+  io.to(room.code).emit('podium', { ranking });
+}
+
+function resetGame(room) {
+  clearRoomTimer(room);
+  room.state = 'lobby';
+  room.roundIndex = 0;
+  for (const player of room.players.values()) {
+    player.position = 0;
+    player.score = 0;
+  }
+  broadcastLobby(room);
+}
+
+// ---------------------------------------------------------------------------
+// Socket.IO
+// ---------------------------------------------------------------------------
+
+io.on('connection', (socket) => {
+  socket.on('createRoom', (payload, ack) => {
+    if (typeof payload === 'function') ack = payload;
+    const code = makeCode();
+    const room = {
+      code,
+      hostId: socket.id,
+      players: new Map(),
+      state: 'lobby',
+      roundIndex: 0,
+      attempts: new Map(),
+      roundStartedAt: null,
+      timer: null,
+      hostGoneTimer: null,
+    };
+    rooms.set(code, room);
+    socket.join(code);
+    socket.data.roomCode = code;
+    socket.data.isHost = true;
+    if (typeof ack === 'function') ack({ ok: true, code });
+    broadcastLobby(room);
+  });
+
+  socket.on('joinRoom', ({ code, name, avatar } = {}, ack) => {
+    const room = rooms.get(String(code || '').trim().toUpperCase());
+    if (!room) {
+      if (typeof ack === 'function') ack({ ok: false, error: 'Sala não encontrada. Confira o código.' });
+      return;
+    }
+    const cleanName = String(name || '').trim().slice(0, 20) || 'Jogador';
+    const cleanAvatar = ['pinguim', 'urso', 'caveira', 'hamburguer', 'macaco'].includes(avatar)
+      ? avatar
+      : 'pinguim';
+    const player = {
+      id: socket.id,
+      name: cleanName,
+      avatar: cleanAvatar,
+      color: LANE_COLORS[room.players.size % LANE_COLORS.length],
+      position: 0,
+      score: 0,
+      connected: true,
+    };
+    room.players.set(socket.id, player);
+    socket.join(room.code);
+    socket.data.roomCode = room.code;
+    socket.data.isHost = false;
+    if (typeof ack === 'function') {
+      ack({ ok: true, code: room.code, playerId: socket.id, state: room.state, totalSteps: TOTAL_STEPS });
+    }
+    broadcastLobby(room);
+  });
+
+  socket.on('startGame', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !socket.data.isHost || room.state !== 'lobby') return;
+    if (room.players.size === 0) return;
+    room.roundIndex = 0;
+    for (const player of room.players.values()) {
+      player.position = 0;
+      player.score = 0;
+    }
+    room.state = 'countdown';
+    io.to(room.code).emit('gameStarting', { countdown: 3 });
+    clearRoomTimer(room);
+    room.timer = setTimeout(() => startRound(room), 3000);
+  });
+
+  socket.on('action', (value) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || room.state !== 'round' || socket.data.isHost) return;
+    const attempt = room.attempts.get(socket.id);
+    if (!attempt || attempt.done) return;
+    const challenge = CHALLENGES[room.roundIndex];
+    let result;
+    try {
+      result = challenge.action(attempt.state, value);
+    } catch {
+      return;
+    }
+    if (result.done) {
+      attempt.done = true;
+      attempt.correct = Boolean(result.correct);
+      attempt.answeredAt = Date.now();
+    }
+    socket.emit('actionResult', {
+      ok: Boolean(result.ok),
+      done: Boolean(result.done),
+      correct: Boolean(result.correct),
+      progress: result.progress || 0,
+      misses: result.misses || 0,
+      message: result.message || null,
+    });
+    // Avisa a TV quantos já responderam (sem revelar quem acertou).
+    const connected = [...room.players.values()].filter((p) => p.connected);
+    const answered = connected.filter((p) => room.attempts.get(p.id)?.done).length;
+    io.to(room.code).emit('answeredCount', { answered, total: connected.length });
+    checkRoundComplete(room);
+  });
+
+  socket.on('nextRound', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !socket.data.isHost || room.state !== 'reveal') return;
+    if (room.roundIndex >= CHALLENGES.length - 1) {
+      finishGame(room);
+      return;
+    }
+    room.roundIndex += 1;
+    room.state = 'countdown';
+    io.to(room.code).emit('gameStarting', { countdown: 3, roundIndex: room.roundIndex });
+    clearRoomTimer(room);
+    room.timer = setTimeout(() => startRound(room), 3000);
+  });
+
+  socket.on('restartGame', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !socket.data.isHost) return;
+    resetGame(room);
+  });
+
+  socket.on('disconnect', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    if (socket.data.isHost) {
+      // Dá 2 minutos para o apresentador voltar (recarregar a página) antes de apagar a sala.
+      room.hostGoneTimer = setTimeout(() => {
+        clearRoomTimer(room);
+        rooms.delete(room.code);
+      }, 120000);
+      return;
+    }
+    const player = room.players.get(socket.id);
+    if (player) {
+      player.connected = false;
+      broadcastLobby(room);
+      checkRoundComplete(room);
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Corrida contra golpes rodando na porta ${PORT}`);
+});
