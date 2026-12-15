@@ -24,24 +24,65 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CHALLENGES = [
   {
-    id: 'email-tres-erros',
+    id: 'email-oito-sinais',
     title: 'Desafio 1 — E-mail suspeito',
-    instruction: 'Este e-mail chegou na caixa de entrada do setor. Toque nos TRÊS sinais de golpe escondidos nele.',
-    duration: 40,
+    instruction:
+      'Este e-mail chegou na caixa de entrada do setor. Toque nos sinais de golpe escondidos nele: cada sinal vale +20 pontos e toque errado tira 10. Encontre pelo menos 5 de 8 para andar um passo.',
+    duration: 60,
     explanation:
-      'Os três sinais: o remetente é rnicrosoft.com (RN no lugar do M), o link aponta para um domínio trocado e o anexo tem extensão dupla (relatorio.pdf.exe), um executável disfarçado de PDF. E-mail assim vai direto para a lixeira e o TI é avisado.',
-    init: () => ({ found: new Set(), misses: 0 }),
+      'Os 8 sinais escondidos: 1) urgência e ameaça no assunto ("sua conta será bloqueada em 2 horas"); 2) remetente rnicrosoft.com, com RN no lugar do M; 3) enviado de madrugada, às 23h47; 4) saudação genérica, sem o seu nome; 5) "por determinação da diretoria, sem questionar", pressão de autoridade; 6) prazo curto de 15 minutos para responder; 7) link com subdomínio enganando (microsoft.com.login-seguro.net — o domínio de verdade é o final); 8) anexo com extensão dupla (relatorio-acesso.pdf.exe), um executável disfarçado de PDF. E-mail assim vai direto para a lixeira e o TI é avisado.',
+    init: () => ({ found: new Set(), missed: new Set(), misses: 0 }),
     action(state, value) {
-      const targets = ['remetente', 'link', 'anexo'];
-      if (targets.includes(value)) {
-        if (state.found.has(value)) return { ok: true, done: false, progress: state.found.size };
-        state.found.add(value);
-        const done = state.found.size === 3;
-        return { ok: true, done, correct: done, progress: state.found.size };
+      const targets = [
+        'assunto', 'remetente', 'horario', 'saudacao',
+        'autoridade', 'prazo', 'link', 'anexo',
+      ];
+      const roundPoints = () => state.found.size * 20 - state.misses * 10;
+      if (value === 'concluir') {
+        return {
+          ok: state.found.size >= 5,
+          done: true,
+          correct: state.found.size >= 5,
+          progress: state.found.size,
+          misses: state.misses,
+          pointsDelta: 0,
+          roundPoints: roundPoints(),
+        };
       }
+      if (targets.includes(value)) {
+        if (state.found.has(value)) {
+          return {
+            ok: true, done: false, progress: state.found.size,
+            misses: state.misses, pointsDelta: 0, roundPoints: roundPoints(),
+          };
+        }
+        state.found.add(value);
+        const done = state.found.size === targets.length;
+        return {
+          ok: true, done, correct: done, progress: state.found.size,
+          misses: state.misses, pointsDelta: 20, roundPoints: roundPoints(),
+        };
+      }
+      // Toque errado: -10, uma vez por elemento (repetir o mesmo não pune de novo).
+      if (state.missed.has(value)) {
+        return {
+          ok: false, done: false, progress: state.found.size,
+          misses: state.misses, pointsDelta: 0, roundPoints: roundPoints(),
+        };
+      }
+      state.missed.add(value);
       state.misses += 1;
-      const done = state.misses >= 3;
-      return { ok: false, done, correct: false, progress: state.found.size, misses: state.misses };
+      return {
+        ok: false, done: false, progress: state.found.size,
+        misses: state.misses, pointsDelta: -10, roundPoints: roundPoints(),
+      };
+    },
+    // Pontuação própria: +20 por sinal, -10 por toque errado e bônus de
+    // velocidade (até +50) só para quem encontra pelo menos 5 dos 8 sinais.
+    score(state, bonus) {
+      const correct = state.found.size >= 5;
+      const points = state.found.size * 20 - state.misses * 10 + (correct ? bonus : 0);
+      return { correct, points };
     },
   },
   {
@@ -254,9 +295,19 @@ function endRound(room) {
   const results = [];
   for (const player of room.players.values()) {
     const attempt = room.attempts.get(player.id);
-    const correct = Boolean(attempt && attempt.done && attempt.correct);
+    let correct = Boolean(attempt && attempt.done && attempt.correct);
     let points = 0;
-    if (correct) {
+    if (typeof challenge.score === 'function' && attempt) {
+      // Desafio com pontuação própria (ex.: Desafio 1, pontos por sinal).
+      // Vale mesmo se o tempo acabou antes de o jogador concluir.
+      const elapsedSec = attempt.answeredAt
+        ? (attempt.answeredAt - room.roundStartedAt) / 1000
+        : challenge.duration;
+      const remaining = Math.max(0, challenge.duration - elapsedSec);
+      const bonus = Math.round((50 * remaining) / challenge.duration);
+      ({ correct, points } = challenge.score(attempt.state, bonus));
+      if (correct) player.position = Math.min(TOTAL_STEPS, player.position + 1);
+    } else if (correct) {
       const elapsedSec = (attempt.answeredAt - room.roundStartedAt) / 1000;
       const remaining = Math.max(0, challenge.duration - elapsedSec);
       const bonus = Math.round((50 * remaining) / challenge.duration);
@@ -392,6 +443,8 @@ io.on('connection', (socket) => {
       correct: Boolean(result.correct),
       progress: result.progress || 0,
       misses: result.misses || 0,
+      pointsDelta: result.pointsDelta || 0,
+      roundPoints: typeof result.roundPoints === 'number' ? result.roundPoints : null,
       message: result.message || null,
     });
     // Avisa a TV quantos já responderam (sem revelar quem acertou).
