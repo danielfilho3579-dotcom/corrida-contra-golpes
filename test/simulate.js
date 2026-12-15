@@ -32,7 +32,21 @@ const CORRECT = [
   // Desafio 4: senha muito forte entregue rápido (jogador 3 entrega uma
   // forte devagar e o jogador 5 só o rascunho — ver tratamento na rodada 4)
   [{ senha: 'Girassol#47rio!' }],
-  ['entregar-ti'],
+  // Desafio 5: os 12 cartões nas caixas certas (encerra sozinho ao classificar todos)
+  [
+    { item: 'golpista', box: 'ameaca' },
+    { item: 'hacker', box: 'ameaca' },
+    { item: 'malware', box: 'ameaca' },
+    { item: 'funcionario-mal-intencionado', box: 'ameaca' },
+    { item: 'phishing-enviado', box: 'ataque' },
+    { item: 'tentativa-invasao', box: 'ataque' },
+    { item: 'virus-executado', box: 'ataque' },
+    { item: 'interceptacao-dados', box: 'ataque' },
+    { item: 'senha-fraca', box: 'vulnerabilidade' },
+    { item: 'sistema-sem-atualizacao', box: 'vulnerabilidade' },
+    { item: 'tela-desbloqueada', box: 'vulnerabilidade' },
+    { item: 'falta-de-treinamento', box: 'vulnerabilidade' },
+  ],
   ['conta'],
   [
     { campo: 'acesso', valor: 'setor' },
@@ -60,7 +74,21 @@ const WRONG = [
   ['trancar-gaveta', 'postit-gaveta', 'caneca', 'planta', 'concluir'],
   // Desafio 4: senha fraca clássica, 0 pontos e sem andar
   [{ senha: '123456' }],
-  ['computador'],
+  // Desafio 5: 2 acertos (+40) e 10 erros (-100) = -60, sem andar
+  [
+    { item: 'golpista', box: 'ameaca' },
+    { item: 'hacker', box: 'ameaca' },
+    { item: 'malware', box: 'ataque' },
+    { item: 'funcionario-mal-intencionado', box: 'vulnerabilidade' },
+    { item: 'phishing-enviado', box: 'ameaca' },
+    { item: 'tentativa-invasao', box: 'vulnerabilidade' },
+    { item: 'virus-executado', box: 'ameaca' },
+    { item: 'interceptacao-dados', box: 'vulnerabilidade' },
+    { item: 'senha-fraca', box: 'ataque' },
+    { item: 'sistema-sem-atualizacao', box: 'ameaca' },
+    { item: 'tela-desbloqueada', box: 'ataque' },
+    { item: 'falta-de-treinamento', box: 'ameaca' },
+  ],
   ['cnpj', 'banco'],
   [{ campo: 'confirmar' }, { campo: 'confirmar' }],
 ];
@@ -159,6 +187,11 @@ async function main() {
         myResults = [0, 1, 2].map((i) => once(players[i].socket, 'myRoundResult'));
         hiddenOutcome = once(players[0].socket, 'actionResult');
       }
+      if (round === 4) {
+        check('rodada 5 é o desafio Ameaça, ataque ou vulnerabilidade?',
+          roundData.challengeId === 'ameaca-ataque-vulnerabilidade');
+        check('rodada 5 dura 60 segundos', roundData.duration === 60);
+      }
       const roundEndPromise = once(host, 'roundEnd');
       players.forEach((p, i) => {
         if (round === 3 && i === 2) {
@@ -223,6 +256,14 @@ async function main() {
           roundEnd.results.every((r) => !('forca' in r) && !('senha' in r)) &&
           !roundEnd.explanation.includes('Girassol') &&
           !roundEnd.explanation.includes('montanha'));
+      } else if (round === 4) {
+        check('rodada 5: jogador 1 classifica os 12 certos, ganha 240 + bônus e anda 1 passo',
+          r0.correct && r0.position === 5 && r0.points >= 240 && r0.points <= 290);
+        check('rodada 5: jogador 2 acerta 2 e erra 10, perde 60 pontos e não anda',
+          !r1.correct && r1.position === 0 && r1.points === -60);
+        check('rodada 5: explicação da TV traz os três conceitos (ameaça, ataque passivo, vulnerabilidade)',
+          ['ameaça é quem', 'ataque é a ação', 'ataque passivo', 'vulnerabilidade é a fraqueza']
+            .every((s) => roundEnd.explanation.toLowerCase().includes(s)));
       } else {
         check(`rodada ${round + 1}: jogador 1 acerta, anda 1 passo e pontua`,
           r0.correct && r0.position === round + 1 && r0.points >= 100);
