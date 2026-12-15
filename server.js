@@ -470,7 +470,7 @@ const CHALLENGES = [
   {
     id: 'permissao-link',
     title: 'Desafio 7 — Compartilhamento aberto',
-    instruction: 'Você quer enviar um arquivo para alguém da sua equipe. Como seria a forma de compartilhar?',
+    instruction: 'Você precisa enviar um arquivo para alguém da sua equipe, para ela poder ver. Como seria a forma de compartilhar?',
     duration: 40,
     explanation:
       '"Qualquer pessoa com o link pode editar" entrega a pasta para o mundo inteiro, inclusive para fora da empresa. O compartilhamento seguro é: somente pessoas do setor, sem acesso externo e apenas visualização para quem não precisa alterar.',
