@@ -2,10 +2,12 @@
 // Cada cena chama act(valor, callback): o servidor valida e devolve
 // { ok, done, correct, progress, misses, message }.
 
-function makeDraggable(item, zones, onDrop) {
+function makeDraggable(item, zones, onDrop, shared) {
   // Arrastar com o dedo/mouse + alternativa: tocar no item para selecionar
-  // e depois tocar no destino.
-  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false, selected = false;
+  // e depois tocar no destino. Com vários itens (Desafio 2), "shared" garante
+  // que só um item fica selecionado por vez.
+  const selection = shared || { selectedItem: null };
+  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false;
 
   function zoneAt(x, y) {
     return zones.find((z) => {
@@ -44,15 +46,27 @@ function makeDraggable(item, zones, onDrop) {
     clearHighlight();
     if (moved) {
       const hit = zoneAt(e.clientX, e.clientY);
-      if (hit) { selected = false; item.classList.remove('selected'); onDrop(hit.value); }
+      if (hit) {
+        if (selection.selectedItem === item) selection.selectedItem = null;
+        item.classList.remove('selected');
+        onDrop(hit.value);
+      }
+    } else if (selection.selectedItem === item) {
+      selection.selectedItem = null;
+      item.classList.remove('selected');
     } else {
-      selected = !selected;
-      item.classList.toggle('selected', selected);
+      if (selection.selectedItem) selection.selectedItem.classList.remove('selected');
+      selection.selectedItem = item;
+      item.classList.add('selected');
     }
   });
   zones.forEach((z) => {
     z.el.addEventListener('click', () => {
-      if (selected) { selected = false; item.classList.remove('selected'); onDrop(z.value); }
+      if (selection.selectedItem === item) {
+        selection.selectedItem = null;
+        item.classList.remove('selected');
+        onDrop(z.value);
+      }
     });
   });
 }
@@ -110,18 +124,63 @@ const CHALLENGE_SCENES = {
     });
   },
 
-  'documento-destino'(area, act) {
+  'onde-guardar'(area, act) {
+    // Caixas à esquerda (OneDrive x SharePoint), 8 itens curtos à direita,
+    // embaralhados. Arrastar ou tocar no item e depois tocar na caixa.
+    const items = [
+      ['planilha-compartilhada', 'Planilha compartilhada'],
+      ['rascunho', 'Rascunho'],
+      ['ata-da-equipe', 'Ata da equipe'],
+      ['tutorial-pessoal', 'Tutorial pessoal'],
+      ['modelo-oficial', 'Modelo oficial'],
+      ['anotacoes', 'Anotações'],
+      ['album-do-evento', 'Álbum do evento'],
+      ['arquivo-em-edicao', 'Arquivo em edição'],
+    ];
     area.innerHTML = `
-      <div class="drag-item" id="drag-doc">📄 Folha de pagamento — sigiloso</div>
-      <div class="drop-zones">
-        <div class="drop-zone" data-zone="sharepoint-setor"><span class="dz-icon">🗂️</span>Pasta do setor no SharePoint</div>
-        <div class="drop-zone" data-zone="outro-setor"><span class="dz-icon">🗂️</span>Pasta de outro setor</div>
-        <div class="drop-zone" data-zone="link-publico"><span class="dz-icon">🔗</span>Link público de compartilhamento</div>
-        <div class="drop-zone" data-zone="whatsapp"><span class="dz-icon">💬</span>WhatsApp pessoal</div>
-      </div>`;
-    const item = area.querySelector('#drag-doc');
+      <div class="storage-layout">
+        <div class="storage-boxes">
+          <div class="storage-box" data-zone="onedrive">
+            <div class="storage-box-head"><span class="dz-icon">☁️</span>OneDrive</div>
+            <div class="storage-box-sub">seu espaço</div>
+            <div class="storage-placed" data-placed="onedrive"></div>
+          </div>
+          <div class="storage-box" data-zone="sharepoint">
+            <div class="storage-box-head"><span class="dz-icon">👥</span>SharePoint</div>
+            <div class="storage-box-sub">espaço da equipe</div>
+            <div class="storage-placed" data-placed="sharepoint"></div>
+          </div>
+        </div>
+        <div class="storage-items">
+          ${items.map(([id, label]) =>
+            `<div class="drag-item storage-item" data-item="${id}">${label}</div>`).join('')}
+        </div>
+      </div>
+      <p class="feedback" data-progress>Guardados: 0 de 8 · 0 pontos neste desafio</p>
+      <button class="btn-confirm" data-concluir type="button">Concluir</button>`;
+    const progressEl = area.querySelector('[data-progress]');
+    const update = (res) => {
+      const points = typeof res.roundPoints === 'number' ? res.roundPoints : 0;
+      progressEl.textContent =
+        `Guardados: ${res.progress} de 8 · ${points} pontos neste desafio`;
+    };
     const zones = [...area.querySelectorAll('[data-zone]')].map((el) => ({ el, value: el.dataset.zone }));
-    makeDraggable(item, zones, (value) => act(value));
+    const selection = { selectedItem: null };
+    area.querySelectorAll('[data-item]').forEach((item) => {
+      makeDraggable(item, zones, (box) => {
+        if (item.dataset.placed) return;
+        item.dataset.placed = box;
+        act({ item: item.dataset.item, box }, (res) => {
+          item.classList.add('placed', res.ok ? 'found' : 'missed');
+          if (!res.ok) shake(item);
+          area.querySelector(`[data-placed="${box}"]`).appendChild(item);
+          update(res);
+        });
+      }, selection);
+    });
+    area.querySelector('[data-concluir]').addEventListener('click', () => {
+      act('concluir', update);
+    });
   },
 
   'limpar-mesa'(area, act) {
