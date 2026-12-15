@@ -269,35 +269,100 @@ body {
   background: #ffd9de; border-color: var(--bad); opacity: .8;
 }
 
-.desk-scene { min-height: 340px; background: linear-gradient(#3b4a63 0 62%, #8a5a3b 62% 100%); }
-.monitor {
-  position: absolute; left: 50%; top: 26px; transform: translateX(-50%);
-  width: 250px; height: 168px; background: #101826; border: 8px solid #232c3d; border-radius: 12px;
-  color: #cfe3ff; padding: 12px; font-size: 14px;
+/* Desafio 3 — Arrume a mesa: gaveta embaixo, itens arrastáveis, bloqueios. */
+.desk-scene {
+  min-height: 470px;
+  background: linear-gradient(#3b4a63 0 58%, #8a5a3b 58% 100%);
 }
-.monitor .lock-btn {
-  position: absolute; right: 10px; bottom: 10px; font-size: 30px;
-  background: rgba(255,255,255,.14); border: none; border-radius: 12px; padding: 6px 10px; cursor: pointer;
+.desk-monitor {
+  position: absolute; left: 12px; top: 16px; width: 52%; height: 152px;
+  background: #101826; border: 8px solid #232c3d; border-radius: 12px;
+  color: #cfe3ff; padding: 12px; font-size: 14px; z-index: 2;
 }
-.monitor.locked { background: #0a0f18; }
-.postit {
-  position: absolute; left: 12px; top: 44px; width: 92px; padding: 10px 8px;
-  background: #ffe45e; color: #5a4a00; font-weight: 800; font-size: 15px;
-  transform: rotate(-6deg); box-shadow: 0 6px 14px rgba(0,0,0,.3);
-  cursor: grab; touch-action: none; user-select: none; z-index: 5; text-align: center;
+.desk-screen-sub { opacity: .75; margin-top: 4px; }
+.desk-monitor.locked { background: #0a0f18; }
+.desk-lock-btn {
+  position: absolute; right: 8px; bottom: 8px; font-size: 28px; z-index: 3;
+  background: rgba(255,255,255,.14); border: none; border-radius: 12px;
+  padding: 6px 10px; cursor: pointer;
 }
-.badge {
-  position: absolute; right: 16px; bottom: 26px; width: 96px; padding: 10px 8px;
-  background: #fff; color: var(--ink); border-radius: 10px; font-size: 13px; font-weight: 700;
-  box-shadow: 0 6px 14px rgba(0,0,0,.3); cursor: pointer; text-align: center; z-index: 4;
+.desk-locked-overlay {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; font-size: 40px; background: rgba(5,8,15,.82); border-radius: 6px;
 }
-.badge .badge-photo { font-size: 30px; }
-.trash-zone {
-  position: absolute; left: 16px; bottom: 18px; font-size: 44px;
-  background: rgba(255,255,255,.14); border: 3px dashed rgba(255,255,255,.5);
-  border-radius: 16px; padding: 10px 16px; color: #fff;
+.desk-locked-overlay span { font-size: 15px; font-weight: 800; color: #cfe3ff; }
+.desk-printer {
+  position: absolute; right: 12px; top: 16px; width: 34%; height: 96px;
+  background: #e8ecf3; color: var(--ink); border-radius: 12px; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 42px; box-shadow: 0 6px 14px rgba(0,0,0,.3);
 }
-.trash-zone.over { border-color: var(--accent); background: rgba(255,183,3,.25); }
+.desk-printer span { font-size: 14px; font-weight: 800; }
+.desk-item {
+  position: absolute; z-index: 6; cursor: grab; touch-action: none;
+  user-select: none; text-align: center; font-weight: 800;
+  box-shadow: 0 6px 14px rgba(0,0,0,.3);
+}
+.desk-item.selected { outline: 4px solid var(--accent); }
+.desk-item.dragging { cursor: grabbing; box-shadow: 0 14px 28px rgba(0,0,0,.4); z-index: 9; }
+.desk-postit {
+  left: 46%; top: 24px; width: 82px; padding: 10px 6px;
+  background: #ffe45e; color: #5a4a00; font-size: 14px; transform: rotate(-6deg);
+}
+.desk-paper {
+  background: #fff; color: var(--ink); border-radius: 8px;
+  padding: 12px 8px; font-size: 14px; line-height: 1.3;
+}
+.desk-printer-paper { right: 20px; top: 104px; width: 104px; transform: rotate(3deg); }
+.desk-document { left: 14px; bottom: 102px; width: 112px; transform: rotate(-4deg); }
+.desk-badge {
+  left: 40%; bottom: 98px; width: 86px; padding: 10px 6px;
+  background: #fff; color: var(--ink); border-radius: 10px; font-size: 13px;
+}
+.desk-badge-photo { font-size: 30px; }
+.desk-phone {
+  position: absolute; right: 16px; bottom: 94px; width: 72px; height: 118px;
+  background: #0b141a; color: #e9edef; border: 5px solid #232c3d; border-radius: 16px;
+  cursor: pointer; z-index: 3; padding: 8px 5px; font-size: 12px; font-weight: 700;
+  display: flex; align-items: flex-start; justify-content: center;
+  box-shadow: 0 6px 14px rgba(0,0,0,.35);
+}
+.desk-phone .desk-locked-overlay { font-size: 32px; border-radius: 11px; }
+.desk-distractor {
+  position: absolute; z-index: 2; cursor: pointer; user-select: none;
+  font-size: 34px; padding: 6px; border-radius: 12px; text-align: center;
+}
+.desk-distractor.missed { background: rgba(230,57,70,.35); outline: 3px solid var(--bad); opacity: .8; }
+.desk-mug { left: 16px; bottom: 196px; }
+.desk-plant { right: 18px; bottom: 232px; }
+.desk-keyboard {
+  left: 50%; bottom: 196px; transform: translateX(-50%);
+  font-size: 17px; font-weight: 800; color: #fff;
+  background: rgba(0,0,0,.35); padding: 10px 16px;
+}
+.desk-mouse { right: 96px; bottom: 192px; font-size: 30px; }
+.desk-photo { left: 84px; bottom: 198px; }
+.desk-drawer {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; min-height: 70px;
+  background: #6e452a; border: 3px dashed rgba(255,255,255,.55); border-radius: 14px;
+  color: #fff; z-index: 4; padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.desk-drawer.over { border-color: var(--accent); background: #8a5a3b; }
+.desk-drawer.locked { border-style: solid; border-color: var(--good); }
+.desk-drawer.shake { animation: shake .35s; }
+.desk-drawer-main { flex: 1; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.desk-drawer-label { font-size: 19px; font-weight: 900; }
+.desk-drawer-items { display: flex; flex-wrap: wrap; gap: 5px; }
+.desk-drawer-chip {
+  background: #d3f4dc; color: #14532d; font-size: 13px; font-weight: 800;
+  padding: 3px 9px; border-radius: 999px;
+}
+.desk-drawer-lock {
+  font-size: 30px; background: rgba(255,255,255,.16); border: none;
+  border-radius: 12px; padding: 8px 12px; cursor: pointer; flex: none;
+}
 .scene-done-mark { position: absolute; font-size: 30px; z-index: 6; }
 
 .chat-scene { background: #0b141a; color: #e9edef; }

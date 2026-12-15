@@ -183,46 +183,132 @@ const CHALLENGE_SCENES = {
     });
   },
 
-  'limpar-mesa'(area, act) {
+  'arrume-a-mesa'(area, act) {
+    // Mesa de escritório: arrastar papéis e crachá para a gaveta, trancar a
+    // gaveta e bloquear computador e celular. Sem pen drive neste desafio.
     area.innerHTML = `
-      <div class="scene desk-scene" id="desk">
-        <div class="monitor" id="monitor">
-          <div>📊 Planilha do setor aberta</div>
-          <div style="opacity:.75">Folha de pagamento — maio</div>
-          <button class="lock-btn" id="btn-lock" type="button" aria-label="Bloquear a tela">🔓</button>
+      <div class="scene desk-scene">
+        <div class="desk-monitor" data-monitor>
+          <div class="desk-screen">
+            <div>📊 Planilha do setor aberta</div>
+            <div class="desk-screen-sub">Folha de pagamento — maio</div>
+          </div>
+          <div class="desk-locked-overlay hidden" data-monitor-locked>🔒<span>Tela bloqueada</span></div>
+          <button class="desk-lock-btn" data-lock-computer type="button" aria-label="Bloquear o computador">🔓</button>
         </div>
-        <div class="postit" id="postit">senha:<br />Empresa@2026</div>
-        <div class="badge" id="badge">
-          <div class="badge-photo">🪪</div>
+        <div class="desk-printer">🖨️<span>Impressora</span></div>
+        <div class="desk-item desk-postit" data-drag="postit-gaveta" data-chip="Post-it">senha:<br />Empresa@2026</div>
+        <div class="desk-item desk-paper desk-printer-paper" data-drag="papel-impressora-gaveta" data-chip="Papel da impressora">📄 Papel esquecido</div>
+        <div class="desk-item desk-paper desk-document" data-drag="documento-gaveta" data-chip="Documento">📄 Documento sigiloso</div>
+        <div class="desk-item desk-badge" data-drag="cracha-gaveta" data-chip="Crachá">
+          <div class="desk-badge-photo">🪪</div>
           <div>CRACHÁ</div>
-          <div style="font-size:11px">verso: senha anotada</div>
         </div>
-        <div class="trash-zone" id="trash">🗑️</div>
+        <button class="desk-phone" data-lock-phone type="button" aria-label="Bloquear o celular">
+          <span class="desk-phone-chat">💬 Conversa aberta</span>
+          <span class="desk-locked-overlay hidden" data-phone-locked>🔒</span>
+        </button>
+        <div class="desk-distractor desk-mug" data-distractor="caneca" title="Caneca">☕</div>
+        <div class="desk-distractor desk-plant" data-distractor="planta" title="Planta">🪴</div>
+        <div class="desk-distractor desk-keyboard" data-distractor="teclado" title="Teclado">⌨️ Teclado</div>
+        <div class="desk-distractor desk-mouse" data-distractor="mouse" title="Mouse">🖱️</div>
+        <div class="desk-distractor desk-photo" data-distractor="foto-familia" title="Foto de família">🖼️</div>
+        <div class="desk-drawer" data-drawer>
+          <div class="desk-drawer-main">
+            <span class="desk-drawer-label">🗄️ Gaveta</span>
+            <span class="desk-drawer-items" data-drawer-items></span>
+          </div>
+          <button class="desk-drawer-lock" data-lock-drawer type="button" aria-label="Trancar a gaveta">🔓</button>
+        </div>
       </div>
-      <p class="feedback" data-progress>Problemas resolvidos: 0 de 3</p>`;
+      <p class="feedback" data-progress>Corrigidos: 0 de 7 · 0 pontos neste desafio</p>
+      <button class="btn-confirm" data-concluir type="button">Concluir</button>`;
     const progressEl = area.querySelector('[data-progress]');
-    const update = (res) => { progressEl.textContent = `Problemas resolvidos: ${res.progress} de 3`; };
+    const update = (res) => {
+      const points = typeof res.roundPoints === 'number' ? res.roundPoints : 0;
+      progressEl.textContent =
+        `Corrigidos: ${res.progress} de 7 · ${points} pontos neste desafio`;
+    };
+    const drawer = area.querySelector('[data-drawer]');
+    const drawerItems = area.querySelector('[data-drawer-items]');
+    const selection = { selectedItem: null };
 
-    const postit = area.querySelector('#postit');
-    const trash = area.querySelector('#trash');
-    makeDraggable(postit, [{ el: trash, value: 'postit-lixeira' }], (value) =>
-      act(value, (res) => { if (res.ok) postit.style.display = 'none'; update(res); })
-    );
+    // Papéis e crachá: arrastar para a gaveta (ou tocar no item e na gaveta).
+    area.querySelectorAll('[data-drag]').forEach((item) => {
+      makeDraggable(item, [{ el: drawer, value: item.dataset.drag }], (value) => {
+        if (item.dataset.stored) return;
+        act(value, (res) => {
+          if (res.ok) {
+            item.dataset.stored = '1';
+            item.style.display = 'none';
+            const chip = document.createElement('span');
+            chip.className = 'desk-drawer-chip';
+            chip.textContent = `✓ ${item.dataset.chip}`;
+            drawerItems.appendChild(chip);
+          }
+          update(res);
+        });
+      }, selection);
+    });
 
-    const monitor = area.querySelector('#monitor');
-    area.querySelector('#btn-lock').addEventListener('click', (e) => {
-      act('bloquear-tela', (res) => {
-        if (res.ok) { monitor.classList.add('locked'); e.target.textContent = '🔒'; }
+    // Trancar a gaveta: o servidor só aceita depois que os 4 itens entrarem.
+    const drawerLockBtn = area.querySelector('[data-lock-drawer]');
+    drawerLockBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (drawer.classList.contains('locked')) return;
+      act('trancar-gaveta', (res) => {
+        if (res.ok) {
+          drawer.classList.add('locked');
+          drawerLockBtn.textContent = '🔒';
+          area.querySelector('.desk-drawer-label').textContent = '🗄️ Gaveta trancada';
+        } else {
+          shake(drawer);
+        }
         update(res);
       });
     });
 
-    const badge = area.querySelector('#badge');
-    badge.addEventListener('click', () => {
-      act('guardar-cracha', (res) => {
-        if (res.ok) badge.innerHTML = '<div class="badge-photo">✅</div><div>Guardado</div>';
+    // Bloquear o computador.
+    const monitor = area.querySelector('[data-monitor]');
+    area.querySelector('[data-lock-computer]').addEventListener('click', (e) => {
+      if (monitor.classList.contains('locked')) return;
+      act('bloquear-computador', (res) => {
+        if (res.ok) {
+          monitor.classList.add('locked');
+          area.querySelector('[data-monitor-locked]').classList.remove('hidden');
+          e.currentTarget.textContent = '🔒';
+        }
         update(res);
       });
+    });
+
+    // Bloquear o celular.
+    const phone = area.querySelector('[data-lock-phone]');
+    phone.addEventListener('click', () => {
+      if (phone.classList.contains('locked')) return;
+      act('bloquear-celular', (res) => {
+        if (res.ok) {
+          phone.classList.add('locked');
+          area.querySelector('[data-phone-locked]').classList.remove('hidden');
+        }
+        update(res);
+      });
+    });
+
+    // Distratores neutros: toque errado tira ponto uma vez por elemento.
+    area.querySelectorAll('[data-distractor]').forEach((el) => {
+      el.addEventListener('click', () => {
+        if (el.classList.contains('missed')) return;
+        act(el.dataset.distractor, (res) => {
+          el.classList.add('missed');
+          shake(el);
+          update(res);
+        });
+      });
+    });
+
+    area.querySelector('[data-concluir]').addEventListener('click', () => {
+      act('concluir', update);
     });
   },
 
