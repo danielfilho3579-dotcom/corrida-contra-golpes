@@ -29,7 +29,9 @@ const CORRECT = [
     'postit-gaveta', 'documento-gaveta', 'papel-impressora-gaveta', 'cracha-gaveta',
     'trancar-gaveta', 'bloquear-computador', 'bloquear-celular',
   ],
-  ['numero-desconhecido', 'ligar-confirmar'],
+  // Desafio 4: senha muito forte entregue rápido (jogador 3 entrega uma
+  // forte devagar e o jogador 5 só o rascunho — ver tratamento na rodada 4)
+  [{ senha: 'Girassol#47rio!' }],
   ['entregar-ti'],
   ['conta'],
   [
@@ -56,7 +58,8 @@ const WRONG = [
   // Desafio 3: trancar antes da hora (0), 1 ação certa (+20) e 2 distratores
   // (-20) = 0, sem andar
   ['trancar-gaveta', 'postit-gaveta', 'caneca', 'planta', 'concluir'],
-  ['transferir'],
+  // Desafio 4: senha fraca clássica, 0 pontos e sem andar
+  [{ senha: '123456' }],
   ['computador'],
   ['cnpj', 'banco'],
   [{ campo: 'confirmar' }, { campo: 'confirmar' }],
@@ -147,8 +150,28 @@ async function main() {
           roundData.challengeId === 'arrume-a-mesa');
         check('rodada 3 dura 60 segundos', roundData.duration === 60);
       }
+      let myResults = null;
+      let hiddenOutcome = null;
+      if (round === 3) {
+        check('rodada 4 é o desafio Monte a senha forte',
+          roundData.challengeId === 'senha-forte');
+        check('rodada 4 dura 60 segundos', roundData.duration === 60);
+        myResults = [0, 1, 2].map((i) => once(players[i].socket, 'myRoundResult'));
+        hiddenOutcome = once(players[0].socket, 'actionResult');
+      }
       const roundEndPromise = once(host, 'roundEnd');
       players.forEach((p, i) => {
+        if (round === 3 && i === 2) {
+          // Senha forte, mas entregue devagar: menos bônus que o jogador 1.
+          setTimeout(() => p.socket.emit('action', { senha: 'montanha#rio47' }), 4000);
+          return;
+        }
+        if (round === 3 && i === 4) {
+          // Só rascunho + concluir vazio: vale o que estava no campo.
+          setTimeout(() => p.socket.emit('action', { rascunho: 'Girassol#47rio!' }), 60);
+          setTimeout(() => p.socket.emit('action', { senha: '' }), 160);
+          return;
+        }
         const actions = playsCorrect[i] ? CORRECT[round] : WRONG[round];
         actions.forEach((action, j) => {
           setTimeout(() => p.socket.emit('action', action), 60 * (j + 1) + i * 10);
@@ -181,6 +204,25 @@ async function main() {
         check('rodada 3: explicação da TV fala de gaveta trancada e bloqueios',
           ['gaveta trancada', 'computador e celular bloqueados', 'mesa limpa']
             .every((s) => roundEnd.explanation.toLowerCase().includes(s)));
+      } else if (round === 3) {
+        const r2 = roundEnd.results.find((r) => r.playerId === players[2].id);
+        const r4 = roundEnd.results.find((r) => r.playerId === players[4].id);
+        const [mine0, mine1, mine2] = await Promise.all(myResults);
+        const hidden = await hiddenOutcome;
+        check('rodada 4: senha muito forte rápida ganha mais que senha forte devagar, e ambos andam',
+          r0.correct && r0.position === 4 && r2.correct && r2.position === 4 && r0.points > r2.points);
+        check('rodada 4: senha fraca 123456 ganha 0 pontos e não anda',
+          !r1.correct && r1.position === 0 && r1.points === 0);
+        check('rodada 4: rascunho vale quando conclui vazio (jogador 5 anda)',
+          r4.correct && r4.position === 4);
+        check('rodada 4: força vai só para o próprio jogador (muito forte, fraca, forte)',
+          mine0.forca === 'muito forte' && mine1.forca === 'fraca' && mine2.forca === 'forte');
+        check('rodada 4: entrega não revela acerto/erro antes do fim da rodada',
+          hidden.done === true && hidden.hideOutcome === true && hidden.correct === false);
+        check('rodada 4: resultado geral e explicação não expõem senhas nem forças',
+          roundEnd.results.every((r) => !('forca' in r) && !('senha' in r)) &&
+          !roundEnd.explanation.includes('Girassol') &&
+          !roundEnd.explanation.includes('montanha'));
       } else {
         check(`rodada ${round + 1}: jogador 1 acerta, anda 1 passo e pontua`,
           r0.correct && r0.position === round + 1 && r0.points >= 100);
