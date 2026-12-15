@@ -203,6 +203,7 @@ body {
 }
 .tap-zone { cursor: pointer; border-radius: 8px; padding: 2px 4px; }
 .tap-zone.found { background: #d3f4dc; outline: 3px solid var(--good); }
+.tap-zone.missed { background: #ffd9de; outline: 3px solid #e63946; opacity: .75; }
 .tap-zone.shake { animation: shake .35s; background: #ffd9de; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
 

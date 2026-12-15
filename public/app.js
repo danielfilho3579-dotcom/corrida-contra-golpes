@@ -400,6 +400,9 @@ socket.on('roundEnd', (data) => {
     if (mine && mine.correct) {
       banner.textContent = `✅ Acertou! +${mine.points} pontos e um passo rumo ao centro`;
       banner.className = 'good';
+    } else if (mine && mine.points > 0) {
+      banner.textContent = `❌ Não andou desta vez. +${mine.points} pontos e fica onde está`;
+      banner.className = 'bad';
     } else {
       banner.textContent = `❌ Errou. ${mine ? mine.points : -50} pontos e fica onde está`;
       banner.className = 'bad';
