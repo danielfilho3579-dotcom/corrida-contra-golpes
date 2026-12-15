@@ -369,16 +369,68 @@ const CHALLENGE_SCENES = {
     setTimeout(() => input.focus(), 60);
   },
 
-  'pendrive-achado'(area, act) {
+  'ameaca-ataque-vulnerabilidade'(area, act) {
+    // Três caixas de classificação em cima (Ameaça, Ataque, Vulnerabilidade)
+    // e 12 cartões curtos embaralhados embaixo para arrastar para a caixa
+    // certa. Arrastar ou tocar no cartão e depois tocar na caixa.
+    const items = [
+      ['senha-fraca', 'Senha fraca'],
+      ['golpista', 'Golpista'],
+      ['phishing-enviado', 'Phishing enviado'],
+      ['tela-desbloqueada', 'Tela desbloqueada'],
+      ['malware', 'Malware'],
+      ['tentativa-invasao', 'Tentativa de invasão'],
+      ['falta-de-treinamento', 'Falta de treinamento'],
+      ['hacker', 'Hacker'],
+      ['interceptacao-dados', 'Interceptação de dados'],
+      ['sistema-sem-atualizacao', 'Sistema sem atualização'],
+      ['virus-executado', 'Vírus executado'],
+      ['funcionario-mal-intencionado', 'Funcionário mal-intencionado'],
+    ];
     area.innerHTML = `
-      <div class="drag-item" id="drag-usb">💾 Pen drive<br /><small>“Folha de pagamento 2026”</small></div>
-      <div class="drop-zones">
-        <div class="drop-zone" data-zone="entregar-ti"><span class="dz-icon">🛡️</span>Entregar ao TI</div>
-        <div class="drop-zone" data-zone="computador"><span class="dz-icon">💻</span>Espetar no meu computador</div>
-      </div>`;
-    const item = area.querySelector('#drag-usb');
+      <div class="classify-boxes">
+        <div class="classify-box classify-ameaca" data-zone="ameaca">
+          <div class="classify-box-head">⚠️ Ameaça</div>
+          <div class="classify-placed" data-placed="ameaca"></div>
+        </div>
+        <div class="classify-box classify-ataque" data-zone="ataque">
+          <div class="classify-box-head">💥 Ataque</div>
+          <div class="classify-placed" data-placed="ataque"></div>
+        </div>
+        <div class="classify-box classify-vulnerabilidade" data-zone="vulnerabilidade">
+          <div class="classify-box-head">🕳️ Vulnerabilidade</div>
+          <div class="classify-placed" data-placed="vulnerabilidade"></div>
+        </div>
+      </div>
+      <div class="classify-items">
+        ${items.map(([id, label]) =>
+          `<div class="drag-item classify-item" data-item="${id}">${label}</div>`).join('')}
+      </div>
+      <p class="feedback" data-progress>Classificados: 0 de 12 · 0 pontos neste desafio</p>
+      <button class="btn-confirm" data-concluir type="button">Concluir</button>`;
+    const progressEl = area.querySelector('[data-progress]');
+    const update = (res) => {
+      const points = typeof res.roundPoints === 'number' ? res.roundPoints : 0;
+      progressEl.textContent =
+        `Classificados: ${res.progress} de 12 · ${points} pontos neste desafio`;
+    };
     const zones = [...area.querySelectorAll('[data-zone]')].map((el) => ({ el, value: el.dataset.zone }));
-    makeDraggable(item, zones, (value) => act(value));
+    const selection = { selectedItem: null };
+    area.querySelectorAll('[data-item]').forEach((item) => {
+      makeDraggable(item, zones, (box) => {
+        if (item.dataset.placed) return;
+        item.dataset.placed = box;
+        act({ item: item.dataset.item, box }, (res) => {
+          item.classList.add('placed', res.ok ? 'found' : 'missed');
+          if (!res.ok) shake(item);
+          area.querySelector(`[data-placed="${box}"]`).appendChild(item);
+          update(res);
+        });
+      }, selection);
+    });
+    area.querySelector('[data-concluir]').addEventListener('click', () => {
+      act('concluir', update);
+    });
   },
 
   'dados-bancarios'(area, act) {
