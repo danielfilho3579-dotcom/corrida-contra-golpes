@@ -376,16 +376,80 @@ const CHALLENGES = [
     },
   },
   {
-    id: 'pendrive-achado',
-    title: 'Desafio 5 — Pen drive achado',
-    instruction: 'Você achou este pen drive no corredor. Arraste para o destino certo.',
-    duration: 25,
+    id: 'ameaca-ataque-vulnerabilidade',
+    title: 'Desafio 5 — Ameaça, ataque ou vulnerabilidade?',
+    instruction: 'Classifique cada cartão.',
+    duration: 60,
     explanation:
-      'Etiqueta convincente é justamente a isca: "Folha de pagamento 2026" foi feita para despertar curiosidade. Pen drive achado pode carregar vírus que se instala ao conectar. O destino certo é entregar ao TI, sem espetar em nenhum computador.',
-    init: () => ({}),
+      'Os três conceitos: ameaça é quem ou o que pode causar o dano (Golpista, Hacker, Malware e Funcionário mal-intencionado); ataque é a ação acontecendo, ativa ou passiva (Phishing enviado, Tentativa de invasão, Vírus executado e Interceptação de dados — a interceptação é o ataque passivo, que só observa sem alterar nada); vulnerabilidade é a fraqueza que o ataque aproveita (Senha fraca, Sistema sem atualização, Tela desbloqueada e Falta de treinamento). Sem vulnerabilidade, a ameaça não consegue transformar o ataque em dano: é por isso que fechar as fraquezas é a defesa do dia a dia.',
+    init: () => ({ placed: new Map(), hits: 0, misses: 0 }),
     action(state, value) {
-      const correct = value === 'entregar-ti';
-      return { ok: correct, done: true, correct, progress: correct ? 1 : 0 };
+      const answerKey = {
+        'golpista': 'ameaca',
+        'hacker': 'ameaca',
+        'malware': 'ameaca',
+        'funcionario-mal-intencionado': 'ameaca',
+        'phishing-enviado': 'ataque',
+        'tentativa-invasao': 'ataque',
+        'virus-executado': 'ataque',
+        'interceptacao-dados': 'ataque',
+        'senha-fraca': 'vulnerabilidade',
+        'sistema-sem-atualizacao': 'vulnerabilidade',
+        'tela-desbloqueada': 'vulnerabilidade',
+        'falta-de-treinamento': 'vulnerabilidade',
+      };
+      const total = Object.keys(answerKey).length;
+      const roundPoints = () => state.hits * 20 - state.misses * 10;
+      if (value === 'concluir') {
+        return {
+          ok: state.hits >= 7,
+          done: true,
+          correct: state.hits >= 7,
+          progress: state.placed.size,
+          misses: state.misses,
+          pointsDelta: 0,
+          roundPoints: roundPoints(),
+        };
+      }
+      if (!value || typeof value !== 'object') {
+        return {
+          ok: false, done: false, progress: state.placed.size,
+          misses: state.misses, pointsDelta: 0, roundPoints: roundPoints(),
+        };
+      }
+      const { item, box } = value;
+      // Cartão desconhecido, caixa desconhecida ou cartão já classificado:
+      // sem efeito (não pontua duas vezes nem dá para corrigir depois).
+      if (!(item in answerKey) ||
+          !['ameaca', 'ataque', 'vulnerabilidade'].includes(box) ||
+          state.placed.has(item)) {
+        return {
+          ok: false, done: false, progress: state.placed.size,
+          misses: state.misses, pointsDelta: 0, roundPoints: roundPoints(),
+        };
+      }
+      state.placed.set(item, box);
+      const hit = answerKey[item] === box;
+      if (hit) state.hits += 1;
+      else state.misses += 1;
+      const done = state.placed.size === total;
+      return {
+        ok: hit,
+        done,
+        correct: done && state.hits >= 7,
+        progress: state.placed.size,
+        misses: state.misses,
+        pointsDelta: hit ? 20 : -10,
+        roundPoints: roundPoints(),
+      };
+    },
+    // Pontuação própria, mesmo esquema dos Desafios 1 a 3: +20 por
+    // classificação certa, -10 por errada e bônus de velocidade (até +50)
+    // só para quem acerta pelo menos 7 dos 12 cartões.
+    score(state, bonus) {
+      const correct = state.hits >= 7;
+      const points = state.hits * 20 - state.misses * 10 + (correct ? bonus : 0);
+      return { correct, points };
     },
   },
   {

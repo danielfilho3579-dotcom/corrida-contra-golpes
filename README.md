@@ -33,7 +33,13 @@ próprio celular, com **início sincronizado** — quando o apresentador aperta
      mistura de tipos, sequências, datas e palavras comuns, quem faz a
      senha mais forte em menos tempo ganha mais pontos e senha forte ou
      muito forte anda o passo (60 segundos);
-  5. Pen drive achado com etiqueta "Folha de pagamento 2026";
+  5. "Ameaça, ataque ou vulnerabilidade?": arrastar 12 cartões curtos
+     (Golpista, Hacker, Malware, Funcionário mal-intencionado, Phishing
+     enviado, Tentativa de invasão, Vírus executado, Interceptação de
+     dados, Senha fraca, Sistema sem atualização, Tela desbloqueada e
+     Falta de treinamento) para a caixa certa entre Ameaça, Ataque e
+     Vulnerabilidade; cada acerto vale +20, erro tira 10 e quem acerta
+     pelo menos 7 de 12 anda o passo (60 segundos);
   6. Comparar dados bancários de fornecedor e achar o dígito trocado;
   7. Ajustar permissão de compartilhamento em camadas.
 - Acerto: anda 1 passo rumo ao centro e ganha +100 pontos com bônus de
