@@ -28,7 +28,11 @@ próprio celular, com **início sincronizado** — quando o apresentador aperta
      depois de guardar tudo) e bloquear computador e celular; cada ação
      certa vale +20, toque em distrator tira 10 e quem faz pelo menos 4
      de 7 anda o passo (60 segundos);
-  4. WhatsApp do falso diretor (número novo + urgência + áudio imitando a voz);
+  4. "Monte a senha forte": digitar a própria senha no teclado do celular,
+     sem medidor nem dicas durante a digitação; o servidor avalia tamanho,
+     mistura de tipos, sequências, datas e palavras comuns, quem faz a
+     senha mais forte em menos tempo ganha mais pontos e senha forte ou
+     muito forte anda o passo (60 segundos);
   5. Pen drive achado com etiqueta "Folha de pagamento 2026";
   6. Comparar dados bancários de fornecedor e achar o dígito trocado;
   7. Ajustar permissão de compartilhamento em camadas.

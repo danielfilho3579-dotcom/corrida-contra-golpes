@@ -22,6 +22,110 @@ app.use(express.static(path.join(__dirname, 'public')));
 // "correct" = acertou o desafio inteiro.
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Desafio 4: avaliação de força da senha (só no servidor, sem log da senha)
+// Pontos de força de 0 a 200: tamanho e mistura de tipos somam; sequência,
+// repetição, data e palavra comum derrubam. Forte/muito forte anda o passo
+// e ganha bônus de velocidade (até +50) no endRound.
+// ---------------------------------------------------------------------------
+
+const COMMON_PASSWORD_WORDS = [
+  'senha', 'password', 'admin', 'escola', 'empresa', 'deus', 'amor',
+  'brasil', 'futebol', 'qwerty', '123456', '12345', 'abc123', 'letmein',
+  'welcome', 'monkey', 'dragon', 'master', 'sunshine', 'princess',
+  'football', 'baseball', 'superman', 'batman', 'login', 'usuario',
+  'diretor', 'trabalho', 'familia', 'jesus', 'maria', 'michael', 'shadow',
+  'suporte', 'microsoft', 'google', 'netflix', 'cavalo123',
+];
+
+function evaluatePassword(password) {
+  const pw = String(password || '').slice(0, 128);
+  const len = pw.length;
+  if (len === 0) return { points: 0, forca: 'fraca', correct: false };
+
+  const hasLower = /[a-zà-öø-ÿ]/.test(pw);
+  const hasUpper = /[A-ZÀ-ÖØ-Þ]/.test(pw);
+  const hasDigit = /\d/.test(pw);
+  const hasSymbol = /[^A-Za-zÀ-ÖØ-öø-ÿ0-9\s]/.test(pw);
+  const classes = [hasLower, hasUpper, hasDigit, hasSymbol].filter(Boolean).length;
+
+  // Tamanho (até 80) + mistura de tipos (até 80) + variedade (até 20).
+  let points = Math.min(len, 16) * 5;
+  if (hasLower) points += 15;
+  if (hasUpper) points += 20;
+  if (hasDigit) points += 20;
+  if (hasSymbol) points += 25;
+  if (classes >= 4) points += 20;
+  else if (classes === 3) points += 10;
+
+  // Frase-senha: várias palavras juntas também é força.
+  const words = pw.split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).filter((w) => w.length >= 3);
+  if (words.length >= 3) points += 40;
+  else if (words.length === 2) points += 15;
+
+  // Normaliza para caçar palavra comum mesmo disfarçada (S3nh@, 3scola...).
+  const normalized = pw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[@4]/g, 'a')
+    .replace(/0/g, 'o')
+    .replace(/1/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/5/g, 's')
+    .replace(/7/g, 't')
+    .replace(/\$/g, 's');
+  const commonHits = COMMON_PASSWORD_WORDS.filter((w) => normalized.includes(w)).length;
+  points -= Math.min(commonHits, 2) * 60;
+
+  // Sequências óbvias (abcd, 4321, qwerty, asdf...), 4 ou mais seguidos.
+  const lower = pw.toLowerCase();
+  const sequenceRows = [
+    'abcdefghijklmnopqrstuvwxyz', 'zyxwvutsrqponmlkjihgfedcba',
+    '0123456789', '9876543210',
+    'qwertyuiop', 'poiuytrewq', 'asdfghjkl', 'lkjhgfdsa', 'zxcvbnm', 'mnbvcxz',
+  ];
+  let sequenceHits = 0;
+  for (const row of sequenceRows) {
+    for (let i = 0; i + 4 <= row.length; i++) {
+      if (lower.includes(row.slice(i, i + 4))) { sequenceHits += 1; break; }
+    }
+  }
+  points -= Math.min(sequenceHits, 2) * 30;
+
+  // Repetições: mesmo caractere 3+ vezes ou padrão repetido inteiro.
+  if (/(.)\1{2,}/.test(pw)) points -= 20;
+  if (/^(.{2,})\1+$/.test(pw)) points -= 20;
+
+  // Datas: 8 dígitos em formato de data derrubam mais; ano solto também.
+  const eightDigits = pw.match(/\d{8}/);
+  let dateLike = false;
+  if (eightDigits) {
+    const s = eightDigits[0];
+    const ddmmyyyy = Number(s.slice(0, 2)) <= 31 && Number(s.slice(2, 4)) <= 12;
+    const yyyymmdd = /^(19|20)/.test(s) && Number(s.slice(4, 6)) <= 12 && Number(s.slice(6, 8)) <= 31;
+    dateLike = ddmmyyyy || yyyymmdd;
+  }
+  if (dateLike) points -= 60;
+  else if (/(19|20)\d{2}/.test(pw)) points -= 25;
+  else if (/\d{6}/.test(pw)) points -= 30;
+
+  // Tetos: senha curta ou de um tipo só não passa de fraca/média.
+  if (len < 6) points = Math.min(points, 30);
+  else if (len < 8) points = Math.min(points, 50);
+  if (/^\d+$/.test(pw)) points = Math.min(points, 40);
+  else if (/^[A-Za-zÀ-ÖØ-öø-ÿ]+$/.test(pw) && !(words.length >= 3 && len >= 20)) {
+    points = Math.min(points, 90);
+  }
+
+  points = Math.max(0, Math.min(200, Math.round(points)));
+  const forca = points >= 160 ? 'muito forte'
+    : points >= 120 ? 'forte'
+    : points >= 70 ? 'média'
+    : 'fraca';
+  return { points, forca, correct: points >= 120 };
+}
+
 const CHALLENGES = [
   {
     id: 'email-oito-sinais',
@@ -228,27 +332,47 @@ const CHALLENGES = [
     },
   },
   {
-    id: 'whatsapp-diretor',
-    title: 'Desafio 4 — Mensagem do "diretor"',
-    instruction: 'Chegou esta mensagem pedindo uma transferência urgente. Primeiro toque no sinal de golpe, depois escolha a ação certa.',
-    duration: 35,
+    id: 'senha-forte',
+    title: 'Desafio 4 — Monte a senha forte',
+    instruction:
+      'Digite uma senha forte. Você só descobre o resultado no fim da rodada.',
+    duration: 60,
     explanation:
-      'Número novo, urgência e até áudio imitando a voz: é o golpe do falso diretor, hoje reforçado por inteligência artificial. A defesa é simples e inegociável: confirmar por outro canal, ligando no número já conhecido, antes de qualquer transferência.',
-    init: () => ({ spotted: false, misses: 0 }),
+      'Senha forte é longa e misturada: tamanho, maiúsculas, minúsculas, números e símbolos juntos. Data de nascimento, sequência tipo 123456 e palavra comum (senha, escola, empresa) são as primeiras tentativas de quem ataca. E senha forte de verdade não se reutiliza em vários lugares nem se compartilha com ninguém — nem com o TI.',
+    init: () => ({ draft: '', submitted: null }),
     action(state, value) {
-      if (value === 'numero-desconhecido') {
-        state.spotted = true;
-        return { ok: true, done: false, progress: 1 };
+      // Rascunho silencioso: guarda o que está no campo para valer se o
+      // tempo acabar antes do Concluir. Sem nenhum retorno de força.
+      if (value && typeof value === 'object' && typeof value.rascunho === 'string') {
+        state.draft = value.rascunho.slice(0, 128);
+        return { ok: true, done: false, progress: 0, silent: true };
       }
-      if (value === 'ligar-confirmar') {
-        if (!state.spotted) {
-          state.misses += 1;
-          return { ok: false, done: state.misses >= 3, correct: false, progress: 0, misses: state.misses, message: 'Primeiro identifique o sinal de golpe na conversa.' };
-        }
-        return { ok: true, done: true, correct: true, progress: 2 };
+      if (value && typeof value === 'object' && typeof value.senha === 'string') {
+        state.submitted = (value.senha || state.draft || '').slice(0, 128);
+        const evaluation = evaluatePassword(state.submitted);
+        // hideOutcome: o jogador entrega no escuro e só descobre a força
+        // no fim da rodada, junto com todo mundo.
+        return {
+          ok: true, done: true, correct: evaluation.correct,
+          progress: 0, hideOutcome: true,
+        };
       }
-      // transferir, responder pedindo dados etc.: errou o desafio
-      return { ok: false, done: true, correct: false, progress: state.spotted ? 1 : 0 };
+      return { ok: false, done: false, progress: 0, silent: true };
+    },
+    // Pontuação própria: força da senha (0 a 200) + bônus de velocidade
+    // (até +50) só para senha forte ou muito forte, que também anda o passo.
+    // A força vai só para o próprio jogador (detail), nunca para a TV.
+    score(state, bonus) {
+      const password = state.submitted ?? state.draft ?? '';
+      const evaluation = evaluatePassword(password);
+      state.submitted = null;
+      state.draft = '';
+      const points = evaluation.points + (evaluation.correct ? bonus : 0);
+      return {
+        correct: evaluation.correct,
+        points,
+        detail: { forca: evaluation.forca },
+      };
     },
   },
   {
@@ -414,8 +538,15 @@ function endRound(room) {
         : challenge.duration;
       const remaining = Math.max(0, challenge.duration - elapsedSec);
       const bonus = Math.round((50 * remaining) / challenge.duration);
-      ({ correct, points } = challenge.score(attempt.state, bonus));
+      const scored = challenge.score(attempt.state, bonus);
+      ({ correct, points } = scored);
       if (correct) player.position = Math.min(TOTAL_STEPS, player.position + 1);
+      // Detalhe individual (ex.: força da senha do Desafio 4) vai só para
+      // o próprio jogador, nunca no resultado geral nem para a TV.
+      if (scored.detail) {
+        const playerSocket = io.sockets.sockets.get(player.id);
+        if (playerSocket) playerSocket.emit('myRoundResult', scored.detail);
+      }
     } else if (correct) {
       const elapsedSec = (attempt.answeredAt - room.roundStartedAt) / 1000;
       const remaining = Math.max(0, challenge.duration - elapsedSec);
@@ -549,17 +680,22 @@ io.on('connection', (socket) => {
     socket.emit('actionResult', {
       ok: Boolean(result.ok),
       done: Boolean(result.done),
-      correct: Boolean(result.correct),
+      // hideOutcome (Desafio 4): não revela acerto/erro antes do fim da rodada.
+      correct: result.hideOutcome ? false : Boolean(result.correct),
       progress: result.progress || 0,
       misses: result.misses || 0,
       pointsDelta: result.pointsDelta || 0,
       roundPoints: typeof result.roundPoints === 'number' ? result.roundPoints : null,
       message: result.message || null,
+      silent: Boolean(result.silent),
+      hideOutcome: Boolean(result.hideOutcome),
     });
-    // Avisa a TV quantos já responderam (sem revelar quem acertou).
-    const connected = [...room.players.values()].filter((p) => p.connected);
-    const answered = connected.filter((p) => room.attempts.get(p.id)?.done).length;
-    io.to(room.code).emit('answeredCount', { answered, total: connected.length });
+    if (!result.silent) {
+      // Avisa a TV quantos já responderam (sem revelar quem acertou).
+      const connected = [...room.players.values()].filter((p) => p.connected);
+      const answered = connected.filter((p) => room.attempts.get(p.id)?.done).length;
+      io.to(room.code).emit('answeredCount', { answered, total: connected.length });
+    }
     checkRoundComplete(room);
   });
 
