@@ -1,0 +1,156 @@
+// Teste de simulação: sobe o servidor, conecta 1 apresentador + 10 jogadores,
+// joga as 7 rodadas (acertos e erros) e verifica sala, entrada, início
+// sincronizado, avanço de rodada, placar, pódio e reinício.
+// Uso: npm test
+
+const { spawn } = require('child_process');
+const { io } = require('socket.io-client');
+
+const PORT = 3456;
+const URL = `http://localhost:${PORT}`;
+const AVATARS = ['pinguim', 'urso', 'caveira', 'hamburguer', 'macaco'];
+
+const CORRECT = [
+  ['remetente', 'link', 'anexo'],
+  ['sharepoint-setor'],
+  ['postit-lixeira', 'bloquear-tela', 'guardar-cracha'],
+  ['numero-desconhecido', 'ligar-confirmar'],
+  ['entregar-ti'],
+  ['conta'],
+  [
+    { campo: 'acesso', valor: 'setor' },
+    { campo: 'permissao', valor: 'visualizar' },
+    { campo: 'externo', valor: false },
+    { campo: 'confirmar' },
+  ],
+];
+const WRONG = [
+  ['assunto', 'corpo', 'assinatura'],
+  ['whatsapp'],
+  ['outro', 'outro', 'outro'],
+  ['transferir'],
+  ['computador'],
+  ['cnpj', 'banco'],
+  [{ campo: 'confirmar' }, { campo: 'confirmar' }],
+];
+
+let failures = 0;
+function check(label, condition) {
+  console.log(`${condition ? 'OK  ' : 'FALHOU'} ${label}`);
+  if (!condition) failures += 1;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function once(socket, event, timeout = 15000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timeout esperando ${event}`)), timeout);
+    socket.once(event, (data) => { clearTimeout(timer); resolve(data); });
+  });
+}
+function emitAck(socket, event, payload) {
+  return new Promise((resolve) => socket.emit(event, payload, resolve));
+}
+
+async function main() {
+  const server = spawn('node', ['server.js'], {
+    cwd: require('path').join(__dirname, '..'),
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      server.stdout.on('data', (d) => { if (String(d).includes('rodando')) resolve(); });
+      server.stderr.on('data', (d) => process.stderr.write(d));
+      setTimeout(() => reject(new Error('servidor não subiu')), 10000);
+    });
+    console.log('Servidor de teste no ar.');
+
+    // Apresentador cria a sala
+    const host = io(URL);
+    await once(host, 'connect');
+    const created = await emitAck(host, 'createRoom');
+    check('apresentador cria sala com código de 4 caracteres', created.ok && created.code.length === 4);
+    const code = created.code;
+
+    // 10 jogadores entram
+    const players = [];
+    for (let i = 0; i < 10; i++) {
+      const socket = io(URL);
+      await once(socket, 'connect');
+      const joined = await emitAck(socket, 'joinRoom', {
+        code, name: `Jogador ${i + 1}`, avatar: AVATARS[i % AVATARS.length],
+      });
+      check(`jogador ${i + 1} entra na sala`, joined.ok);
+      players.push({ socket, id: joined.playerId, roundStartAt: 0 });
+    }
+    await sleep(300);
+
+    // Jogador 1 acerta tudo; jogador 2 erra tudo; demais alternam.
+    const playsCorrect = players.map((_, i) => i === 0 || (i > 1 && i % 2 === 0));
+
+    // Início sincronizado
+    const startingPromises = players.map((p) => once(p.socket, 'gameStarting'));
+    const roundStartPromises = players.map((p) =>
+      once(p.socket, 'roundStart').then((data) => { p.roundStartAt = Date.now(); return data; }));
+    host.emit('startGame');
+    await Promise.all(startingPromises);
+    check('todos os 10 celulares recebem o início (contagem)', true);
+    const firstRound = await Promise.all(roundStartPromises);
+    const times = players.map((p) => p.roundStartAt);
+    check('rodada 1 abre ao mesmo tempo para todos (diferença < 500ms)',
+      Math.max(...times) - Math.min(...times) < 500);
+    check('rodada 1 é o desafio do e-mail', firstRound[0].challengeId === 'email-tres-erros');
+
+    // Joga as 7 rodadas
+    for (let round = 0; round < 7; round++) {
+      if (round > 0) {
+        const starts = players.map((p) => once(p.socket, 'roundStart'));
+        host.emit('nextRound');
+        await Promise.all(starts);
+      }
+      const roundEndPromise = once(host, 'roundEnd');
+      players.forEach((p, i) => {
+        const actions = playsCorrect[i] ? CORRECT[round] : WRONG[round];
+        actions.forEach((action, j) => {
+          setTimeout(() => p.socket.emit('action', action), 60 * (j + 1) + i * 10);
+        });
+      });
+      const roundEnd = await roundEndPromise;
+      const r0 = roundEnd.results.find((r) => r.playerId === players[0].id);
+      const r1 = roundEnd.results.find((r) => r.playerId === players[1].id);
+      check(`rodada ${round + 1}: jogador 1 acerta, anda 1 passo e pontua`,
+        r0.correct && r0.position === round + 1 && r0.points >= 100);
+      check(`rodada ${round + 1}: jogador 2 erra, fica na casa 0 e perde pontos`,
+        !r1.correct && r1.position === 0 && r1.points === -50);
+      check(`rodada ${round + 1}: explicação enviada`, typeof roundEnd.explanation === 'string' && roundEnd.explanation.length > 20);
+    }
+
+    // Pódio
+    const podiumPromise = once(host, 'podium');
+    host.emit('nextRound');
+    const podium = await podiumPromise;
+    check('pódio tem os 10 participantes', podium.ranking.length === 10);
+    check('vencedor chegou ao centro (casa 7)', podium.ranking[0].position === 7);
+    check('jogador que errou tudo ficou por último na casa 0',
+      podium.ranking[podium.ranking.length - 1].position === 0);
+
+    // Reinício na mesma sala
+    const lobbyPromise = once(host, 'lobbyUpdate');
+    host.emit('restartGame');
+    const lobby = await lobbyPromise;
+    check('nova partida zera posições e pontos',
+      lobby.state === 'lobby' && lobby.players.every((p) => p.position === 0 && p.score === 0));
+
+    players.forEach((p) => p.socket.disconnect());
+    host.disconnect();
+  } finally {
+    server.kill();
+  }
+
+  console.log(failures === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${failures} VERIFICAÇÃO(ÕES) FALHARAM`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error('Erro no teste:', err.message);
+  process.exit(1);
+});
