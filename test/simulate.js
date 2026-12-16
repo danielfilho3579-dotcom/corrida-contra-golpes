@@ -32,20 +32,17 @@ const CORRECT = [
   // Desafio 4: senha muito forte entregue rápido (jogador 3 entrega uma
   // forte devagar e o jogador 5 só o rascunho — ver tratamento na rodada 4)
   [{ senha: 'Girassol#47rio!' }],
-  // Desafio 5: os 12 cartões nas caixas certas (encerra sozinho ao classificar todos)
+  // Desafio 5: os 9 cartões nas caixas certas (encerra sozinho ao classificar todos)
   [
     { item: 'golpista', box: 'ameaca' },
     { item: 'hacker', box: 'ameaca' },
     { item: 'malware', box: 'ameaca' },
-    { item: 'funcionario-mal-intencionado', box: 'ameaca' },
     { item: 'phishing-enviado', box: 'ataque' },
     { item: 'tentativa-invasao', box: 'ataque' },
     { item: 'virus-executado', box: 'ataque' },
-    { item: 'interceptacao-dados', box: 'ataque' },
     { item: 'senha-fraca', box: 'vulnerabilidade' },
     { item: 'sistema-sem-atualizacao', box: 'vulnerabilidade' },
     { item: 'tela-desbloqueada', box: 'vulnerabilidade' },
-    { item: 'falta-de-treinamento', box: 'vulnerabilidade' },
   ],
   ['conta'],
   [
@@ -74,20 +71,17 @@ const WRONG = [
   ['trancar-gaveta', 'postit-gaveta', 'caneca', 'planta', 'concluir'],
   // Desafio 4: senha fraca clássica, 0 pontos e sem andar
   [{ senha: '123456' }],
-  // Desafio 5: 2 acertos (+40) e 10 erros (-100) = -60, sem andar
+  // Desafio 5: 2 acertos (+40) e 7 erros (-70) = -30, sem andar
   [
     { item: 'golpista', box: 'ameaca' },
     { item: 'hacker', box: 'ameaca' },
     { item: 'malware', box: 'ataque' },
-    { item: 'funcionario-mal-intencionado', box: 'vulnerabilidade' },
     { item: 'phishing-enviado', box: 'ameaca' },
     { item: 'tentativa-invasao', box: 'vulnerabilidade' },
     { item: 'virus-executado', box: 'ameaca' },
-    { item: 'interceptacao-dados', box: 'vulnerabilidade' },
     { item: 'senha-fraca', box: 'ataque' },
     { item: 'sistema-sem-atualizacao', box: 'ameaca' },
     { item: 'tela-desbloqueada', box: 'ataque' },
-    { item: 'falta-de-treinamento', box: 'ameaca' },
   ],
   ['cnpj', 'banco'],
   [{ campo: 'confirmar' }, { campo: 'confirmar' }],
@@ -257,12 +251,12 @@ async function main() {
           !roundEnd.explanation.includes('Girassol') &&
           !roundEnd.explanation.includes('montanha'));
       } else if (round === 4) {
-        check('rodada 5: jogador 1 classifica os 12 certos, ganha 240 + bônus e anda 1 passo',
-          r0.correct && r0.position === 5 && r0.points >= 240 && r0.points <= 290);
-        check('rodada 5: jogador 2 acerta 2 e erra 10, perde 60 pontos e não anda',
-          !r1.correct && r1.position === 0 && r1.points === -60);
-        check('rodada 5: explicação da TV traz os três conceitos (ameaça, ataque passivo, vulnerabilidade)',
-          ['ameaça é quem', 'ataque é a ação', 'ataque passivo', 'vulnerabilidade é a fraqueza']
+        check('rodada 5: jogador 1 classifica os 9 certos, ganha 180 + bônus e anda 1 passo',
+          r0.correct && r0.position === 5 && r0.points >= 180 && r0.points <= 230);
+        check('rodada 5: jogador 2 acerta 2 e erra 7, perde 30 pontos e não anda',
+          !r1.correct && r1.position === 0 && r1.points === -30);
+        check('rodada 5: explicação da TV traz os três conceitos e só os 9 cartões',
+          ['ameaça é quem', 'ataque é a ação', 'vulnerabilidade é a fraqueza', 'golpista, hacker e malware', 'phishing enviado, tentativa de invasão e vírus executado', 'senha fraca, sistema sem atualização e tela desbloqueada']
             .every((s) => roundEnd.explanation.toLowerCase().includes(s)));
       } else {
         check(`rodada ${round + 1}: jogador 1 acerta, anda 1 passo e pontua`,
