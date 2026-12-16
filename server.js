@@ -381,30 +381,27 @@ const CHALLENGES = [
     instruction: 'Classifique cada cartão.',
     duration: 60,
     explanation:
-      'Os três conceitos: ameaça é quem ou o que pode causar o dano (Golpista, Hacker, Malware e Funcionário mal-intencionado); ataque é a ação acontecendo, ativa ou passiva (Phishing enviado, Tentativa de invasão, Vírus executado e Interceptação de dados — a interceptação é o ataque passivo, que só observa sem alterar nada); vulnerabilidade é a fraqueza que o ataque aproveita (Senha fraca, Sistema sem atualização, Tela desbloqueada e Falta de treinamento). Sem vulnerabilidade, a ameaça não consegue transformar o ataque em dano: é por isso que fechar as fraquezas é a defesa do dia a dia.',
+      'Os três conceitos: ameaça é quem ou o que pode causar o dano (Golpista, Hacker e Malware); ataque é a ação acontecendo (Phishing enviado, Tentativa de invasão e Vírus executado); vulnerabilidade é a fraqueza que o ataque aproveita (Senha fraca, Sistema sem atualização e Tela desbloqueada). Sem vulnerabilidade, a ameaça não consegue transformar o ataque em dano: é por isso que fechar as fraquezas é a defesa do dia a dia.',
     init: () => ({ placed: new Map(), hits: 0, misses: 0 }),
     action(state, value) {
       const answerKey = {
         'golpista': 'ameaca',
         'hacker': 'ameaca',
         'malware': 'ameaca',
-        'funcionario-mal-intencionado': 'ameaca',
         'phishing-enviado': 'ataque',
         'tentativa-invasao': 'ataque',
         'virus-executado': 'ataque',
-        'interceptacao-dados': 'ataque',
         'senha-fraca': 'vulnerabilidade',
         'sistema-sem-atualizacao': 'vulnerabilidade',
         'tela-desbloqueada': 'vulnerabilidade',
-        'falta-de-treinamento': 'vulnerabilidade',
       };
       const total = Object.keys(answerKey).length;
       const roundPoints = () => state.hits * 20 - state.misses * 10;
       if (value === 'concluir') {
         return {
-          ok: state.hits >= 7,
+          ok: state.hits >= 5,
           done: true,
-          correct: state.hits >= 7,
+          correct: state.hits >= 5,
           progress: state.placed.size,
           misses: state.misses,
           pointsDelta: 0,
@@ -436,7 +433,7 @@ const CHALLENGES = [
       return {
         ok: hit,
         done,
-        correct: done && state.hits >= 7,
+        correct: done && state.hits >= 5,
         progress: state.placed.size,
         misses: state.misses,
         pointsDelta: hit ? 20 : -10,
@@ -445,9 +442,9 @@ const CHALLENGES = [
     },
     // Pontuação própria, mesmo esquema dos Desafios 1 a 3: +20 por
     // classificação certa, -10 por errada e bônus de velocidade (até +50)
-    // só para quem acerta pelo menos 7 dos 12 cartões.
+    // só para quem acerta pelo menos 5 dos 9 cartões.
     score(state, bonus) {
-      const correct = state.hits >= 7;
+      const correct = state.hits >= 5;
       const points = state.hits * 20 - state.misses * 10 + (correct ? bonus : 0);
       return { correct, points };
     },
