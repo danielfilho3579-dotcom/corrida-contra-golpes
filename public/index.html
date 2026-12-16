@@ -14,6 +14,7 @@
       title="Clique para ampliar" aria-label="QR Code do jogo. Clique para ampliar"></div>
     <button id="btn-host-start" class="btn-big">Iniciar</button>
     <button id="btn-join-code" class="link-discreet" type="button">Entrar com código da sala</button>
+    <button class="btn-fullscreen" type="button" aria-label="Expandir para tela cheia">⛶ Tela cheia</button>
     <form id="form-code" class="hidden">
       <input id="input-code" maxlength="4" placeholder="CÓDIGO" autocomplete="off" />
       <button class="btn-medium" type="submit">Entrar</button>
@@ -24,6 +25,7 @@
   <main id="screen-host" class="screen hidden">
     <header class="host-header">
       <div class="host-title">Corrida contra golpes</div>
+      <button class="btn-fullscreen" type="button" aria-label="Expandir para tela cheia">⛶ Tela cheia</button>
       <div class="host-room">
         <div id="host-qr" class="qr-box small qr-clickable" role="button" tabindex="0"
           title="Clique para ampliar"
@@ -79,6 +81,7 @@
   <main id="screen-player" class="screen hidden">
     <header class="player-header">
       <div id="player-me"></div>
+      <button class="btn-fullscreen" type="button" aria-label="Expandir para tela cheia">⛶ Tela cheia</button>
       <div id="player-score"></div>
     </header>
     <section id="player-waiting">

@@ -76,6 +76,48 @@ document.addEventListener('keydown', (e) => {
 wireQrZoom($('home-qr'), () => homeQrText);
 wireQrZoom($('host-qr'), () => hostQrText, () => roomCode);
 
+// Tela cheia: botão discreto na tela inicial, no apresentador e no jogador.
+// Clicar de novo (ou Esc, que o navegador já trata) sai. Se o navegador não
+// suportar, o botão some; se recusar, não acontece nada, sem erro na tela.
+const fullscreenButtons = document.querySelectorAll('.btn-fullscreen');
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function updateFullscreenButtons() {
+  const active = !!fullscreenElement();
+  fullscreenButtons.forEach((btn) => {
+    btn.textContent = active ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+    btn.setAttribute('aria-label', active ? 'Sair da tela cheia' : 'Expandir para tela cheia');
+  });
+}
+(function wireFullscreen() {
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!request) {
+    fullscreenButtons.forEach((btn) => btn.classList.add('hidden'));
+    return;
+  }
+  fullscreenButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      try {
+        if (fullscreenElement()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          const result = exit && exit.call(document);
+          if (result && result.catch) result.catch(() => {});
+        } else {
+          const result = request.call(root);
+          if (result && result.catch) result.catch(() => {});
+        }
+      } catch (e) {
+        // Navegador recusou: segue o jogo sem tela cheia, sem aviso feio.
+      }
+    });
+  });
+  document.addEventListener('fullscreenchange', updateFullscreenButtons);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
+  updateFullscreenButtons();
+})();
+
 // ---------------------------------------------------------------------------
 // Tela inicial / entrada
 // ---------------------------------------------------------------------------

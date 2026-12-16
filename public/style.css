@@ -16,7 +16,50 @@ body {
   background: radial-gradient(1200px 800px at 50% -10%, var(--bg2), var(--bg));
   color: #fff;
   min-height: 100dvh;
+  /* Tocar/arrastar no jogo não pode virar seleção de texto para copiar
+     (Chrome segurando o toque marcava o texto). Vale para o jogo inteiro:
+     telas do jogador e do apresentador. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
 }
+/* Exceção: campos de digitar continuam editáveis normalmente
+   (senha do Desafio 4, nome e código da sala). */
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+/* Imagens e desenhos (QR Code, avatares) também não arrastam como seleção. */
+img, svg { -webkit-user-drag: none; }
+/* Elementos tocáveis: toque direto, sem gesto virar seleção/zoom. Os
+   arrastáveis já usam touch-action: none (.drag-item, .desk-item). */
+button, select, .tap-zone, .avatar-option, .qr-clickable,
+.drag-item, .desk-item, .scene,
+.drop-zone, .storage-box, .classify-box, .desk-distractor,
+.desk-phone, .desk-drawer, .compare-field, .switch {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Botão discreto de tela cheia (inicial, apresentador e jogador). */
+.btn-fullscreen {
+  font-size: 14px; font-weight: 700; padding: 8px 14px;
+  border: 2px solid rgba(255,255,255,.35); border-radius: 999px;
+  background: rgba(255,255,255,.1); color: #fff; cursor: pointer;
+  white-space: nowrap; flex: none;
+}
+.btn-fullscreen:hover, .btn-fullscreen:focus-visible {
+  background: rgba(255,255,255,.22); border-color: var(--accent); outline: none;
+}
+.player-header .btn-fullscreen { font-size: 13px; padding: 7px 11px; }
+/* Em tela cheia o fundo cobre tudo e as telas preenchem a altura toda. */
+html:fullscreen, html:-webkit-full-screen { background: var(--bg); }
+:fullscreen body, :-webkit-full-screen body { min-height: 100dvh; }
+:fullscreen .screen, :-webkit-full-screen .screen { min-height: 100dvh; }
 
 .hidden { display: none !important; }
 
@@ -298,7 +341,7 @@ body {
 
 #screen-player { justify-content: flex-start; gap: 14px; }
 .player-header {
-  width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center;
+  width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
 #player-me { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
 #player-me .p-avatar { width: 46px; height: 46px; }
