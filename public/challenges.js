@@ -80,7 +80,7 @@ function shake(el) {
 const CHALLENGE_SCENES = {
   'email-oito-sinais'(area, act) {
     area.innerHTML = `
-      <div class="scene">
+      <div class="scene email-scene">
         <div class="email-head">
           <div><strong>Assunto:</strong> <span class="tap-zone" data-tap="assunto">URGENTE: sua conta será bloqueada em 2 horas</span></div>
           <div class="from">De: Suporte Microsoft &lt;<span class="tap-zone" data-tap="remetente">suporte@rnicrosoft.com</span>&gt;</div>
@@ -188,13 +188,23 @@ const CHALLENGE_SCENES = {
     // gaveta e bloquear computador e celular. Sem pen drive neste desafio.
     area.innerHTML = `
       <div class="scene desk-scene">
-        <div class="desk-monitor" data-monitor>
-          <div class="desk-screen">
-            <div>📊 Planilha do setor aberta</div>
-            <div class="desk-screen-sub">Folha de pagamento — maio</div>
+        <div class="desk-computer">
+          <div class="desk-monitor" data-monitor>
+            <div class="desk-screen">
+              <div class="desk-screen-bar"><span></span><span></span><span></span></div>
+              <div>📊 Planilha do setor aberta</div>
+              <div class="desk-screen-sub">Folha de pagamento — maio</div>
+              <div class="desk-screen-grid" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="desk-locked-overlay hidden" data-monitor-locked>🔒<span>Tela bloqueada</span></div>
+            <button class="desk-lock-btn" data-lock-computer type="button" aria-label="Bloquear o computador">🔓 <span>- bloquear</span></button>
           </div>
-          <div class="desk-locked-overlay hidden" data-monitor-locked>🔒<span>Tela bloqueada</span></div>
-          <button class="desk-lock-btn" data-lock-computer type="button" aria-label="Bloquear o computador">🔓</button>
+          <div class="desk-monitor-stand" aria-hidden="true"></div>
+          <div class="desk-monitor-base" aria-hidden="true"></div>
         </div>
         <div class="desk-printer">🖨️<span>Impressora</span></div>
         <div class="desk-item desk-postit" data-drag="postit-gaveta" data-chip="Post-it">senha:<br />Empresa@2026</div>
@@ -205,7 +215,12 @@ const CHALLENGE_SCENES = {
           <div>CRACHÁ</div>
         </div>
         <button class="desk-phone" data-lock-phone type="button" aria-label="Bloquear o celular">
+          <span class="desk-phone-speaker" aria-hidden="true"></span>
           <span class="desk-phone-chat">💬 Conversa aberta</span>
+          <span class="desk-phone-bubble desk-phone-bubble-in" aria-hidden="true"></span>
+          <span class="desk-phone-bubble desk-phone-bubble-out" aria-hidden="true"></span>
+          <span class="desk-phone-lock" data-phone-lock>🔓 <span>- bloquear</span></span>
+          <span class="desk-phone-home" aria-hidden="true"></span>
           <span class="desk-locked-overlay hidden" data-phone-locked>🔒</span>
         </button>
         <div class="desk-distractor desk-mug" data-distractor="caneca" title="Caneca">☕</div>
@@ -276,7 +291,7 @@ const CHALLENGE_SCENES = {
         if (res.ok) {
           monitor.classList.add('locked');
           area.querySelector('[data-monitor-locked]').classList.remove('hidden');
-          e.currentTarget.textContent = '🔒';
+          e.currentTarget.innerHTML = '🔒 <span>- bloquear</span>';
         }
         update(res);
       });
@@ -289,6 +304,7 @@ const CHALLENGE_SCENES = {
       act('bloquear-celular', (res) => {
         if (res.ok) {
           phone.classList.add('locked');
+          area.querySelector('[data-phone-lock]').innerHTML = '🔒 <span>- bloquear</span>';
           area.querySelector('[data-phone-locked]').classList.remove('hidden');
         }
         update(res);
@@ -371,7 +387,7 @@ const CHALLENGE_SCENES = {
 
   'ameaca-ataque-vulnerabilidade'(area, act) {
     // Três caixas de classificação em cima (Ameaça, Ataque, Vulnerabilidade)
-    // e 12 cartões curtos embaralhados embaixo para arrastar para a caixa
+    // e 9 cartões curtos embaralhados embaixo para arrastar para a caixa
     // certa. Arrastar ou tocar no cartão e depois tocar na caixa.
     const items = [
       ['senha-fraca', 'Senha fraca'],
@@ -380,12 +396,9 @@ const CHALLENGE_SCENES = {
       ['tela-desbloqueada', 'Tela desbloqueada'],
       ['malware', 'Malware'],
       ['tentativa-invasao', 'Tentativa de invasão'],
-      ['falta-de-treinamento', 'Falta de treinamento'],
       ['hacker', 'Hacker'],
-      ['interceptacao-dados', 'Interceptação de dados'],
       ['sistema-sem-atualizacao', 'Sistema sem atualização'],
       ['virus-executado', 'Vírus executado'],
-      ['funcionario-mal-intencionado', 'Funcionário mal-intencionado'],
     ];
     area.innerHTML = `
       <div class="classify-boxes">
@@ -406,13 +419,13 @@ const CHALLENGE_SCENES = {
         ${items.map(([id, label]) =>
           `<div class="drag-item classify-item" data-item="${id}">${label}</div>`).join('')}
       </div>
-      <p class="feedback" data-progress>Classificados: 0 de 12 · 0 pontos neste desafio</p>
+      <p class="feedback" data-progress>Classificados: 0 de 9 · 0 pontos neste desafio</p>
       <button class="btn-confirm" data-concluir type="button">Concluir</button>`;
     const progressEl = area.querySelector('[data-progress]');
     const update = (res) => {
       const points = typeof res.roundPoints === 'number' ? res.roundPoints : 0;
       progressEl.textContent =
-        `Classificados: ${res.progress} de 12 · ${points} pontos neste desafio`;
+        `Classificados: ${res.progress} de 9 · ${points} pontos neste desafio`;
     };
     const zones = [...area.querySelectorAll('[data-zone]')].map((el) => ({ el, value: el.dataset.zone }));
     const selection = { selectedItem: null };

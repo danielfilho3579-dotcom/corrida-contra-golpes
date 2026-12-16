@@ -338,13 +338,18 @@ body {
 .tap-zone.shake { animation: shake .35s; background: #ffd9de; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
 
-.email-head { border-bottom: 1px solid #e3e7ee; padding-bottom: 10px; margin-bottom: 10px; font-size: 16px; line-height: 1.55; }
+/* Desafio 1 — e-mail menor para caber melhor no celular, mantendo os
+   elementos tocáveis com área confortável para o dedo. */
+.email-scene { padding: 11px 12px; border-radius: 14px; }
+.email-scene .tap-zone { padding: 3px 4px; }
+.email-head { border-bottom: 1px solid #e3e7ee; padding-bottom: 6px; margin-bottom: 6px; font-size: 13px; line-height: 1.38; }
 .email-head .from { font-weight: 700; }
-.email-body { font-size: 16px; line-height: 1.55; }
+.email-body { font-size: 13px; line-height: 1.38; }
+.email-body p { margin-bottom: 3px; }
 .email-link { color: #1d7fd1; text-decoration: underline; word-break: break-all; }
 .attachment {
-  display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
-  border: 2px solid #d5dbe6; border-radius: 12px; padding: 10px 14px; font-weight: 700; background: #f5f7fb;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 5px;
+  border: 2px solid #d5dbe6; border-radius: 10px; padding: 7px 10px; font-weight: 700; background: #f5f7fb;
 }
 
 .drag-item {
@@ -405,18 +410,50 @@ body {
   min-height: 470px;
   background: linear-gradient(#3b4a63 0 58%, #8a5a3b 58% 100%);
 }
+.desk-computer {
+  position: absolute; left: 12px; top: 14px; width: 52%; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+}
 .desk-monitor {
-  position: absolute; left: 12px; top: 16px; width: 52%; height: 152px;
-  background: #101826; border: 8px solid #232c3d; border-radius: 12px;
-  color: #cfe3ff; padding: 12px; font-size: 14px; z-index: 2;
+  position: relative; width: 100%; height: 146px;
+  background: linear-gradient(145deg, #16243c, #0b1424);
+  border: 7px solid #232c3d; border-radius: 12px;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.08), 0 8px 18px rgba(0,0,0,.35);
+  color: #cfe3ff; padding: 9px 11px; font-size: 14px;
+}
+.desk-screen-bar {
+  display: flex; gap: 5px; margin-bottom: 8px;
+}
+.desk-screen-bar span {
+  width: 9px; height: 9px; border-radius: 50%; background: #e63946;
+}
+.desk-screen-bar span:nth-child(2) { background: var(--accent); }
+.desk-screen-bar span:nth-child(3) { background: var(--good); }
+.desk-screen-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+  margin-top: 7px; max-width: 132px;
+}
+.desk-screen-grid span {
+  height: 9px; border-radius: 2px; background: rgba(207,227,255,.28);
+}
+.desk-monitor-stand {
+  width: 34px; height: 20px; background: #232c3d;
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+}
+.desk-monitor-base {
+  width: 118px; height: 10px; border-radius: 999px;
+  background: #232c3d; box-shadow: 0 5px 10px rgba(0,0,0,.3);
 }
 .desk-screen-sub { opacity: .75; margin-top: 4px; }
 .desk-monitor.locked { background: #0a0f18; }
 .desk-lock-btn {
-  position: absolute; right: 8px; bottom: 8px; font-size: 28px; z-index: 3;
-  background: rgba(255,255,255,.14); border: none; border-radius: 12px;
-  padding: 6px 10px; cursor: pointer;
+  position: absolute; right: 7px; bottom: 7px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 24px; line-height: 1; color: #fff; font-weight: 800;
+  background: rgba(255,255,255,.16); border: none; border-radius: 12px;
+  padding: 7px 9px; cursor: pointer;
 }
+.desk-lock-btn span { font-size: 14px; white-space: nowrap; }
 .desk-locked-overlay {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -453,13 +490,44 @@ body {
 }
 .desk-badge-photo { font-size: 30px; }
 .desk-phone {
-  position: absolute; right: 16px; bottom: 94px; width: 72px; height: 118px;
-  background: #0b141a; color: #e9edef; border: 5px solid #232c3d; border-radius: 16px;
-  cursor: pointer; z-index: 3; padding: 8px 5px; font-size: 12px; font-weight: 700;
-  display: flex; align-items: flex-start; justify-content: center;
-  box-shadow: 0 6px 14px rgba(0,0,0,.35);
+  position: absolute; right: 12px; bottom: 92px; width: 88px; height: 136px;
+  background: linear-gradient(160deg, #17352e, #0b141a);
+  color: #e9edef; border: 5px solid #232c3d; border-radius: 20px;
+  cursor: pointer; z-index: 3; padding: 17px 7px 15px;
+  font-size: 12px; font-weight: 700; line-height: 1.25;
+  display: flex; flex-direction: column; align-items: center;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.08), 0 8px 18px rgba(0,0,0,.4);
 }
-.desk-phone .desk-locked-overlay { font-size: 32px; border-radius: 11px; }
+.desk-phone::before, .desk-phone::after {
+  content: ''; position: absolute; right: -8px; width: 3px;
+  border-radius: 3px; background: #232c3d;
+}
+.desk-phone::before { top: 34px; height: 28px; }
+.desk-phone::after { top: 68px; height: 18px; }
+.desk-phone-speaker {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 5px; border-radius: 999px; background: #3b465c;
+}
+.desk-phone-bubble {
+  display: block; height: 15px; border-radius: 8px; margin-top: 7px;
+}
+.desk-phone-bubble-in {
+  align-self: flex-start; width: 42px; background: rgba(255,255,255,.24);
+}
+.desk-phone-bubble-out {
+  align-self: flex-end; width: 34px; background: rgba(37,211,102,.55);
+}
+.desk-phone-lock {
+  margin-top: auto; display: inline-flex; align-items: center; gap: 2px;
+  font-size: 19px; line-height: 1; white-space: nowrap;
+  background: rgba(255,255,255,.16); border-radius: 10px; padding: 6px 5px;
+}
+.desk-phone-lock span { font-size: 11px; font-weight: 800; }
+.desk-phone-home {
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  width: 30px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.55);
+}
+.desk-phone .desk-locked-overlay { font-size: 32px; border-radius: 15px; }
 .desk-distractor {
   position: absolute; z-index: 2; cursor: pointer; user-select: none;
   font-size: 34px; padding: 6px; border-radius: 12px; text-align: center;
@@ -517,14 +585,14 @@ body {
 .password-scene .btn-confirm { margin-top: 14px; }
 
 /* Desafio 5 — Ameaça, ataque ou vulnerabilidade? Três caixas em cima,
-   12 cartões embaixo para arrastar. */
+   9 cartões embaixo para arrastar. */
 .classify-boxes {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%;
 }
 .classify-box {
   background: rgba(255,255,255,.1);
   border: 3px dashed rgba(255,255,255,.45); border-radius: 16px;
-  padding: 12px 8px; color: #fff; min-height: 168px;
+  padding: 12px 8px; color: #fff; min-height: 142px;
   display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
 .classify-box.over { border-color: var(--accent); background: rgba(255,183,3,.2); }
