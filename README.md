@@ -13,11 +13,11 @@ próprio celular, com **início sincronizado** — quando o apresentador aperta
   chupeta azul, caveira com coroa dourada, hambúrguer com corações e
   macaco com fone de ouvido.
 - 7 desafios interativos de tocar e arrastar, nível corporativo:
-  1. E-mail grande de phishing com 8 sinais escondidos (urgência no assunto,
-     remetente `rnicrosoft.com`, envio às 23h47, saudação genérica, pressão
-     de autoridade, prazo de 15 minutos, link com subdomínio enganando e
-     anexo `relatorio-acesso.pdf.exe`); cada sinal vale +20, toque errado
-     tira 10 e quem acha pelo menos 5 de 8 anda o passo (60 segundos);
+  1. E-mail curto de phishing, com dois parágrafos e 5 sinais escondidos
+     (urgência no assunto, remetente `rnicrosoft.com`, prazo de 15 minutos,
+     link com subdomínio enganando e anexo `relatorio-acesso.pdf.exe`);
+     cada sinal vale +20, toque errado tira 10 e quem acha pelo menos 3
+     de 5 anda o passo (45 segundos);
   2. "Onde guardar?": arrastar 8 itens curtos (Tutorial pessoal, Rascunho,
      Anotações, Arquivo em edição, Planilha compartilhada, Ata da equipe,
      Álbum do evento e Modelo oficial) para a caixa certa, OneDrive (seu

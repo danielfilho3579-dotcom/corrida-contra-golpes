@@ -128,25 +128,22 @@ function evaluatePassword(password) {
 
 const CHALLENGES = [
   {
-    id: 'email-oito-sinais',
+    id: 'email-cinco-sinais',
     title: 'Desafio 1 — E-mail suspeito',
     instruction:
-      'Este e-mail chegou na caixa de entrada do setor. Toque nos sinais de golpe escondidos nele: cada sinal vale +20 pontos e toque errado tira 10. Encontre pelo menos 5 de 8 para andar um passo.',
-    duration: 60,
+      'Este e-mail chegou na caixa de entrada do setor. Toque nos sinais de golpe escondidos nele: cada sinal vale +20 pontos e toque errado tira 10. Encontre pelo menos 3 de 5 para andar um passo.',
+    duration: 45,
     explanation:
-      'Os 8 sinais escondidos: 1) urgência e ameaça no assunto ("sua conta será bloqueada em 2 horas"); 2) remetente rnicrosoft.com, com RN no lugar do M; 3) enviado de madrugada, às 23h47; 4) saudação genérica, sem o seu nome; 5) "por determinação da diretoria, sem questionar", pressão de autoridade; 6) prazo curto de 15 minutos para responder; 7) link com subdomínio enganando (microsoft.com.login-seguro.net — o domínio de verdade é o final); 8) anexo com extensão dupla (relatorio-acesso.pdf.exe), um executável disfarçado de PDF. E-mail assim vai direto para a lixeira e o TI é avisado.',
+      'Os 5 sinais escondidos: 1) urgência e ameaça no assunto ("URGENTE: sua conta será bloqueada hoje"); 2) remetente rnicrosoft.com, com RN no lugar do M; 3) prazo curto de 15 minutos para responder; 4) link com subdomínio enganando (microsoft.com.login-seguro.net — o domínio de verdade é o final); 5) anexo com extensão dupla (relatorio-acesso.pdf.exe), um executável disfarçado de PDF. E-mail assim vai direto para a lixeira e o TI é avisado.',
     init: () => ({ found: new Set(), missed: new Set(), misses: 0 }),
     action(state, value) {
-      const targets = [
-        'assunto', 'remetente', 'horario', 'saudacao',
-        'autoridade', 'prazo', 'link', 'anexo',
-      ];
+      const targets = ['assunto', 'remetente', 'prazo', 'link', 'anexo'];
       const roundPoints = () => state.found.size * 20 - state.misses * 10;
       if (value === 'concluir') {
         return {
-          ok: state.found.size >= 5,
+          ok: state.found.size >= 3,
           done: true,
-          correct: state.found.size >= 5,
+          correct: state.found.size >= 3,
           progress: state.found.size,
           misses: state.misses,
           pointsDelta: 0,
@@ -182,9 +179,9 @@ const CHALLENGES = [
       };
     },
     // Pontuação própria: +20 por sinal, -10 por toque errado e bônus de
-    // velocidade (até +50) só para quem encontra pelo menos 5 dos 8 sinais.
+    // velocidade (até +50) só para quem encontra pelo menos 3 dos 5 sinais.
     score(state, bonus) {
-      const correct = state.found.size >= 5;
+      const correct = state.found.size >= 3;
       const points = state.found.size * 20 - state.misses * 10 + (correct ? bonus : 0);
       return { correct, points };
     },
