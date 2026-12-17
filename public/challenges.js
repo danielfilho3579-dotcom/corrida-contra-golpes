@@ -78,36 +78,29 @@ function shake(el) {
 }
 
 const CHALLENGE_SCENES = {
-  'email-oito-sinais'(area, act) {
+  'email-cinco-sinais'(area, act) {
     area.innerHTML = `
       <div class="scene email-scene">
         <div class="email-head">
-          <div><strong>Assunto:</strong> <span class="tap-zone" data-tap="assunto">URGENTE: sua conta será bloqueada em 2 horas</span></div>
+          <div><strong>Assunto:</strong> <span class="tap-zone" data-tap="assunto">URGENTE: sua conta será bloqueada hoje</span></div>
           <div class="from">De: Suporte Microsoft &lt;<span class="tap-zone" data-tap="remetente">suporte@rnicrosoft.com</span>&gt;</div>
           <div><span class="tap-zone" data-tap="destinatario">Para: equipe@empresa.com.br</span></div>
-          <div><span class="tap-zone" data-tap="data">Data: terça-feira, 15 de dezembro de 2026</span> · <span class="tap-zone" data-tap="horario">23h47</span></div>
+          <div><span class="tap-zone" data-tap="data">Data: terça-feira, 15 de dezembro de 2026</span></div>
           <div><span class="tap-zone" data-tap="setor">Setor: Tecnologia da Informação</span></div>
         </div>
         <div class="email-body">
-          <p><span class="tap-zone" data-tap="saudacao">Prezado colaborador,</span></p>
-          <p><span class="tap-zone" data-tap="corpo-manutencao">Informamos que a manutenção programada dos serviços internos foi concluída e os sistemas do setor já estão operando normalmente, incluindo o correio eletrônico, a rede de arquivos e as impressoras do andar.</span></p>
-          <p><span class="tap-zone" data-tap="autoridade">Por determinação da diretoria, sem questionar</span>, todos os colaboradores devem revisar as orientações de uso dos sistemas e manter os procedimentos de rotina atualizados.</p>
-          <p><span class="tap-zone" data-tap="corpo-rotina">Durante esta semana, a equipe de suporte fará o inventário dos equipamentos dos setores. Os chamados continuam sendo registrados pelo portal interno, e o atendimento presencial acontece no horário comercial, na sala de apoio do segundo andar.</span></p>
-          <p>Para concluir a revisão das orientações, <span class="tap-zone" data-tap="prazo">responda em até 15 minutos</span> após o recebimento desta mensagem.</p>
-          <p><span class="tap-zone" data-tap="corpo-material">O material de referência com o resumo das orientações está disponível no endereço abaixo, para consulta da equipe:</span></p>
-          <p><span class="tap-zone email-link" data-tap="link">https://microsoft.com.login-seguro.net/confirmar</span></p>
-          <p><span class="tap-zone" data-tap="corpo-treinamento">Na próxima semana haverá um treinamento rápido sobre organização de arquivos e uso das pastas compartilhadas. O calendário completo será divulgado no mural do setor e na reunião semanal da equipe.</span></p>
-          <p><span class="tap-zone" data-tap="assinatura">Equipe de Suporte de TI<br />Ramal 4020 · suporte@empresa.com.br</span></p>
+          <p><span class="tap-zone" data-tap="corpo-revisao">Olá, equipe. A revisão de acesso das contas do setor foi aberta e precisa ser concluída hoje para manter os serviços em funcionamento.</span> Para concluir, <span class="tap-zone" data-tap="prazo">responda em até 15 minutos</span> após o recebimento desta mensagem.</p>
+          <p><span class="tap-zone" data-tap="corpo-material">O resumo das orientações está disponível no endereço abaixo, para consulta da equipe:</span> <span class="tap-zone email-link" data-tap="link">https://microsoft.com.login-seguro.net/confirmar</span><br /><span class="tap-zone" data-tap="assinatura">Equipe de Suporte de TI · Ramal 4020</span></p>
           <div><span class="attachment tap-zone" data-tap="anexo">📎 relatorio-acesso.pdf.exe</span></div>
         </div>
       </div>
-      <p class="feedback" data-progress>Sinais encontrados: 0 de 8 · 0 pontos neste desafio</p>
+      <p class="feedback" data-progress>Sinais encontrados: 0 de 5 · 0 pontos neste desafio</p>
       <button class="btn-confirm" data-concluir type="button">Concluir</button>`;
     const progressEl = area.querySelector('[data-progress]');
     const update = (res) => {
       const points = typeof res.roundPoints === 'number' ? res.roundPoints : 0;
       progressEl.textContent =
-        `Sinais encontrados: ${res.progress} de 8 · ${points} pontos neste desafio`;
+        `Sinais encontrados: ${res.progress} de 5 · ${points} pontos neste desafio`;
     };
     area.querySelectorAll('[data-tap]').forEach((el) => {
       el.addEventListener('click', () => {
