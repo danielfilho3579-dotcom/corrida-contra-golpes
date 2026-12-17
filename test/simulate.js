@@ -11,8 +11,8 @@ const URL = `http://localhost:${PORT}`;
 const AVATARS = ['pinguim', 'urso', 'caveira', 'hamburguer', 'macaco'];
 
 const CORRECT = [
-  // Desafio 1: os 8 sinais (encerra sozinho ao encontrar todos)
-  ['assunto', 'remetente', 'horario', 'saudacao', 'autoridade', 'prazo', 'link', 'anexo'],
+  // Desafio 1: os 5 sinais (encerra sozinho ao encontrar todos)
+  ['assunto', 'remetente', 'prazo', 'link', 'anexo'],
   // Desafio 2: os 8 itens nas caixas certas (encerra sozinho ao guardar todos)
   [
     { item: 'tutorial-pessoal', box: 'onedrive' },
@@ -54,7 +54,7 @@ const CORRECT = [
 ];
 const WRONG = [
   // Desafio 1: 1 sinal (+20) e 5 toques errados (-50) = -30, sem andar
-  ['assunto', 'destinatario', 'setor', 'data', 'corpo-rotina', 'assinatura', 'concluir'],
+  ['assunto', 'destinatario', 'setor', 'data', 'corpo-revisao', 'assinatura', 'concluir'],
   // Desafio 2: 2 acertos (+40) e 6 erros (-60) = -20, sem andar
   [
     { item: 'tutorial-pessoal', box: 'onedrive' },
@@ -151,8 +151,8 @@ async function main() {
     const times = players.map((p) => p.roundStartAt);
     check('rodada 1 abre ao mesmo tempo para todos (diferença < 500ms)',
       Math.max(...times) - Math.min(...times) < 500);
-    check('rodada 1 é o desafio do e-mail de 8 sinais', firstRound[0].challengeId === 'email-oito-sinais');
-    check('rodada 1 dura 60 segundos', firstRound[0].duration === 60);
+    check('rodada 1 é o desafio do e-mail de 5 sinais', firstRound[0].challengeId === 'email-cinco-sinais');
+    check('rodada 1 dura 45 segundos', firstRound[0].duration === 45);
 
     // Joga as 7 rodadas
     for (let round = 0; round < 7; round++) {
@@ -208,12 +208,12 @@ async function main() {
       const r0 = roundEnd.results.find((r) => r.playerId === players[0].id);
       const r1 = roundEnd.results.find((r) => r.playerId === players[1].id);
       if (round === 0) {
-        check('rodada 1: jogador 1 acha os 8 sinais, ganha 160 + bônus e anda 1 passo',
-          r0.correct && r0.position === 1 && r0.points >= 160 && r0.points <= 210);
+        check('rodada 1: jogador 1 acha os 5 sinais, ganha 100 + bônus e anda 1 passo',
+          r0.correct && r0.position === 1 && r0.points >= 100 && r0.points <= 150);
         check('rodada 1: jogador 2 acha 1 sinal, toca 5 errados, perde 30 pontos e não anda',
           !r1.correct && r1.position === 0 && r1.points === -30);
-        check('rodada 1: explicação da TV lista os sinais (rnicrosoft, 23h47, subdomínio, anexo)',
-          ['rnicrosoft.com', '23h47', 'login-seguro.net', 'relatorio-acesso.pdf.exe']
+        check('rodada 1: explicação da TV lista os 5 sinais (urgente, rnicrosoft, 15 minutos, subdomínio, anexo)',
+          ['URGENTE', 'rnicrosoft.com', '15 minutos', 'login-seguro.net', 'relatorio-acesso.pdf.exe']
             .every((s) => roundEnd.explanation.includes(s)));
       } else if (round === 1) {
         check('rodada 2: jogador 1 guarda os 8 certos, ganha 160 + bônus e anda 1 passo',
