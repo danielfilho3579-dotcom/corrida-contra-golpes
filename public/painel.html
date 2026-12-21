@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meus jogos — Corrida contra golpes</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="painel.css" />
+</head>
+<body class="painel-body">
+  <header class="painel-top">
+    <a class="painel-logo" href="index.html">🏁 Corrida contra golpes</a>
+    <div id="painel-user" class="painel-user hidden">
+      <span id="painel-user-name"></span>
+      <button id="btn-logout" class="btn-small" type="button">Sair</button>
+    </div>
+  </header>
+
+  <!-- Login / criar conta -->
+  <main id="view-auth" class="painel-wrap hidden">
+    <section class="card auth-card">
+      <h1 id="auth-title">Entrar</h1>
+      <p class="muted">Conta do apresentador: crie e edite seus jogos com os templates do Corrida contra golpes. Jogador não precisa de conta.</p>
+      <form id="form-auth">
+        <label id="field-name" class="hidden">Seu nome
+          <input id="auth-name" autocomplete="name" maxlength="80" />
+        </label>
+        <label>E-mail
+          <input id="auth-email" type="email" autocomplete="email" required />
+        </label>
+        <label>Senha
+          <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" />
+        </label>
+        <p id="auth-error" class="error hidden"></p>
+        <button id="btn-auth" class="btn-action" type="submit">Entrar</button>
+      </form>
+      <button id="btn-auth-toggle" class="link-discreet dark" type="button">Ainda não tenho conta — criar conta</button>
+      <a id="btn-google" class="btn-ghost hidden" href="/api/auth/google" style="text-align:center;text-decoration:none">Entrar com Google</a>
+    </section>
+  </main>
+
+  <!-- Meus jogos -->
+  <main id="view-games" class="painel-wrap hidden">
+    <div class="painel-head">
+      <h1>Meus jogos</h1>
+      <button id="btn-new-game" class="btn-action" type="button">+ Novo jogo</button>
+    </div>
+    <div id="games-list" class="games-grid"></div>
+    <p id="games-empty" class="muted hidden">Nenhum jogo ainda. Crie o primeiro!</p>
+  </main>
+
+  <!-- Editor do jogo -->
+  <main id="view-editor" class="painel-wrap hidden">
+    <button id="btn-back-games" class="link-discreet dark" type="button">← Voltar para Meus jogos</button>
+    <section class="card">
+      <label>Título do jogo
+        <input id="game-title" maxlength="120" />
+      </label>
+      <label>Descrição
+        <textarea id="game-description" rows="2" maxlength="500"></textarea>
+      </label>
+      <div class="row">
+        <button id="btn-save-game" class="btn-action" type="button">Salvar título e descrição</button>
+        <span id="game-saved" class="saved hidden">Salvo ✓</span>
+      </div>
+    </section>
+
+    <div class="painel-head">
+      <h2>Desafios</h2>
+      <div class="row">
+        <select id="template-select" aria-label="Template do novo desafio"></select>
+        <button id="btn-add-challenge" class="btn-action" type="button">+ Adicionar desafio</button>
+      </div>
+    </div>
+    <ol id="challenges-list" class="challenges-list"></ol>
+
+    <section id="challenge-editor" class="card hidden">
+      <h3 id="challenge-editor-title">Editar desafio</h3>
+      <div class="grid-2">
+        <label>Título <input id="ch-title" maxlength="120" /></label>
+        <label>Tipo <input id="ch-type" disabled /></label>
+        <label>Tempo (segundos) <input id="ch-duration" type="number" min="5" max="300" /></label>
+        <label>Pontos <input id="ch-points" type="number" min="0" max="1000" /></label>
+      </div>
+      <label>Instrução para o jogador
+        <textarea id="ch-instruction" rows="2" maxlength="500"></textarea>
+      </label>
+      <div id="ch-config"></div>
+      <label>Explicação depois da rodada
+        <textarea id="ch-explanation" rows="3" maxlength="1000"></textarea>
+      </label>
+      <p id="ch-error" class="error hidden"></p>
+      <div class="row">
+        <button id="btn-save-challenge" class="btn-action" type="button">Salvar desafio</button>
+        <span id="ch-saved" class="saved hidden">Salvo ✓</span>
+      </div>
+      <h4>Pré-visualização (como o jogador vê)</h4>
+      <div id="ch-preview" class="preview"></div>
+    </section>
+  </main>
+
+  <script src="painel.js"></script>
+</body>
+</html>

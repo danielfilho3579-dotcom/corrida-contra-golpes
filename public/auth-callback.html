@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrando… — Corrida contra golpes</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="screen">
+    <h1 class="game-title small">Corrida<br />contra golpes</h1>
+    <p id="msg">Concluindo o login com Google…</p>
+  </main>
+  <script>
+    // Retorno do Supabase Auth (Google): o token vem no fragmento (#...).
+    // Entregamos ao servidor, que valida e guarda em cookie httpOnly.
+    (async function () {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const accessToken = params.get('access_token');
+      if (!accessToken) {
+        document.getElementById('msg').textContent =
+          'Não foi possível concluir o login. Volte e tente de novo.';
+        return;
+      }
+      history.replaceState(null, '', location.pathname);
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken }),
+      });
+      if (res.ok) location.replace('painel.html');
+      else document.getElementById('msg').textContent =
+        'Sessão inválida. Volte e tente de novo.';
+    })();
+  </script>
+</body>
+</html>
