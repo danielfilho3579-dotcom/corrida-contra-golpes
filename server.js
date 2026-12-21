@@ -11,6 +11,11 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Plataforma fase 1 (login + Meus jogos + editor): rotas JSON em /api.
+// Não interfere nas salas do jogo ao vivo abaixo.
+app.use(express.json({ limit: '256kb' }));
+app.use('/api', require('./lib/platform'));
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ---------------------------------------------------------------------------

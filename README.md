@@ -65,11 +65,68 @@ endereço no celular conectado na mesma rede Wi-Fi usando o IP do
 computador, por exemplo `http://192.168.0.10:3000` — ou simplesmente
 escaneie o QR Code que aparece na tela do apresentador.
 
-Teste automático (apresentador + 10 jogadores simulados, 7 rodadas):
+Teste automático (jogo com apresentador + 10 jogadores simulados,
+plataforma local e adaptador Supabase contra um servidor falso):
 
 ```bash
 npm test
 ```
+
+## Plataforma: login, Meus jogos e editor (fase 1)
+
+Além do jogo da palestra, o projeto virou uma plataforma tipo Kahoot para
+o apresentador: na tela inicial há o link discreto **Entrar / Meus jogos**
+(`/painel.html`), onde dá para criar conta, listar/criar/duplicar/apagar
+jogos e editar desafios a partir dos templates (quiz, verdadeiro/falso,
+tocar nos erros, arrastar para a caixa certa, classificar cartões, fazer
+as ações certas e digitar a resposta), com pré-visualização. Conta nova já
+nasce com o jogo original de 7 desafios para editar. **Jogador continua
+sem login**: nome e avatar, como antes. Apresentar uma partida com um jogo
+editado é a fase 2; por enquanto o jogo ao vivo segue com os 7 desafios
+originais.
+
+### Banco e login: Supabase (produção) ou JSON local (desenvolvimento)
+
+A camada de dados (`lib/store.js`) escolhe o adaptador pelas variáveis de
+ambiente:
+
+- **Sem variáveis** (seu computador, testes): arquivo JSON em `data/`,
+  senha com hash scrypt e sessão por cookie. Bom para desenvolver, mas
+  **não publique assim**: no Render Free o disco é efêmero e contas/jogos
+  somem a cada deploy.
+- **Com `SUPABASE_URL`, `SUPABASE_ANON_KEY` e
+  `SUPABASE_SERVICE_ROLE_KEY`** (produção): login pelo Supabase Auth
+  (e-mail/senha e Google) e jogos/desafios nas tabelas `profiles`,
+  `games` e `challenges` do Postgres. Nenhum segredo fica no código.
+
+### Passo a passo: criar o Supabase gratuito e ligar no Render
+
+1. Crie uma conta em <https://supabase.com> e clique em **New project**
+   (plano Free). Guarde a senha do banco que ele pedir.
+2. No projeto, abra **SQL Editor → New query**, cole todo o conteúdo de
+   [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**. Isso
+   cria `profiles`, `games` e `challenges` com RLS ligado (cada usuário
+   só enxerga o que é seu; o servidor acessa com a service role).
+3. Em **Project Settings → API**, copie três valores: **Project URL**,
+   **anon public key** e **service_role key** (esta última é secreta:
+   nunca coloque no navegador, no GitHub ou em mensagem).
+4. No Render, abra o serviço do jogo → **Environment** e adicione:
+   - `SUPABASE_URL` = Project URL
+   - `SUPABASE_ANON_KEY` = anon public key
+   - `SUPABASE_SERVICE_ROLE_KEY` = service_role key
+5. Faça um novo deploy (o Render redeploya ao salvar as variáveis) e abra
+   `/painel.html`: crie sua conta e confira se o jogo original aparece em
+   **Meus jogos**. Se aparecer, está gravando no Supabase.
+6. **Login com Google** (opcional): no Supabase, **Authentication →
+   Providers → Google**, ative e siga o assistente (ele pede Client ID e
+   Secret do Google Cloud). Em **Authentication → URL Configuration**,
+   adicione o endereço do site em **Site URL** e
+   `https://SEU-SITE.onrender.com/auth-callback.html` em **Redirect
+   URLs**. O botão "Entrar com Google" aparece sozinho no painel quando o
+   Supabase está configurado.
+7. Se quiser cadastro sem confirmar e-mail, desligue **Confirm email**
+   em **Authentication → Providers → Email**. Com ele ligado, a pessoa
+   confirma pelo link recebido e depois faz login (o painel avisa).
 
 ## Hospedar de graça no Render
 
@@ -140,12 +197,25 @@ corrida-contra-golpes/
 ├── server.js          Servidor: salas, sincronização, validação e pontos
 ├── package.json       Dependências e scripts (start/test)
 ├── render.yaml        Configuração pronta para o Render (opcional)
+├── lib/
+│   ├── platform.js    Rotas /api: login, Meus jogos, editor de desafios
+│   ├── store.js       Escolhe o adaptador de dados pelas variáveis
+│   ├── store-local.js Adaptador JSON local (desenvolvimento/testes)
+│   ├── store-supabase.js Adaptador Supabase (Auth + PostgREST, produção)
+│   └── templates.js   Templates de desafio e jogo padrão semeado
+├── supabase/
+│   └── schema.sql     Tabelas profiles/games/challenges + RLS
 ├── public/
 │   ├── index.html     Telas: inicial, apresentador/TV e jogador
+│   ├── painel.html    Login, Meus jogos e editor (fase 1)
+│   ├── painel.js/css  Cliente e visual do painel
+│   ├── auth-callback.html  Retorno do login com Google
 │   ├── style.css      Visual do jogo
 │   ├── app.js         Cliente: tabuleiro circular dinâmico e fluxo do jogo
 │   ├── challenges.js  Cenas interativas dos 7 desafios
 │   └── avatars.js     Os 5 avatares desenhados em SVG
 └── test/
-    └── simulate.js    Teste com apresentador + 10 jogadores simulados
+    ├── simulate.js    Teste com apresentador + 10 jogadores simulados
+    ├── platform.js    Teste de login/CRUD/isolamento (adaptador local)
+    └── supabase-adapter.js  Teste do adaptador Supabase (servidor falso)
 ```
